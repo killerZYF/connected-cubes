@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>Cubeform — Connected Cubes 三维可视化</title>
+  <style>
+@font-face{font-family:LocalCJK;src:local("Noto Sans CJK SC");font-display:swap}
+:root{--ink:#26362f;--muted:#8b9991;--green:#285f47;--green-dark:#1f563f;--green-bright:#58a77c;--line:#e6ebe6;--surface:#fff;--page:#f5f7f4;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",LocalCJK,"Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-width:320px;min-height:100%;font-family:var(--sans);color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+body{height:100vh;overflow:hidden;font-size:13px}
+button,input,textarea,select{font:inherit}
+button{color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(83,164,119,.38);outline-offset:2px}
+button{cursor:pointer}
+.icon-definitions{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:18px;height:18px;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icon.tiny{width:13px;height:13px}
+.topbar{height:68px;display:flex;align-items:center;padding:0 26px;background:rgba(255,255,255,.94);border-bottom:1px solid #e8ede8;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-width:180px}
+.brand-mark{height:36px;width:36px;display:grid;place-items:center;background:#e7f4e9;border:1px solid #d3ead8;border-radius:10px}
+.brand-mark svg{width:29px;height:29px}
+.brand-word{font-size:20px;line-height:.94;font-weight:760;letter-spacing:-1px;color:#244133}
+.brand-word small{display:block;font-family:var(--mono);font-size:7px;letter-spacing:1.28px;font-weight:600;color:#9aaba1;line-height:1;margin-top:6px}
+.brand-period{color:#5aac7e}
+.topbar-divider{height:26px;width:1px;background:#e8ece8;margin-left:2px}
+.breadcrumb{display:flex;align-items:center;gap:12px;color:#9aa79e;font-size:12px;white-space:nowrap}
+.breadcrumb strong{font-weight:600;color:#5a6d61}
+.breadcrumb svg{color:#b5c1b8}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:19px}
+.local-indicator{display:flex;align-items:center;gap:7px;font-size:11px;color:#97a59b;white-space:nowrap}
+.local-indicator>span,.header-chip>span{width:6px;height:6px;border-radius:50%;background:#65b586;box-shadow:0 0 0 3px #eaf5ed}
+.top-help{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:8px 2px;color:#728078;font-size:12px;white-space:nowrap}
+.top-help:hover{color:#265e45}
+.top-help .icon{width:17px;height:17px}
+.export-button,.modal-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid #285d46;border-radius:8px;background:#285f47;color:white;height:38px;padding:0 15px;font-weight:600;box-shadow:0 2px 5px rgba(25,76,51,.12);transition:background .15s,transform .15s}
+.export-button:hover,.modal-primary:hover{background:#1e503b}
+.export-button:active,.modal-primary:active{transform:translateY(1px)}
+.export-button .icon,.modal-primary .icon{width:16px;height:16px}
+.workspace{height:calc(100vh - 68px);display:grid;grid-template-columns:264px minmax(400px,1fr) 274px;gap:15px;padding:16px 18px 17px}
+.panel{background:var(--surface);border:1px solid #e6ebe5;border-radius:12px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#d7dfd8 transparent}
+.panel::-webkit-scrollbar{width:5px}.panel::-webkit-scrollbar-thumb{background:#d7dfd8;border-radius:8px}
+.source-panel{display:flex;flex-direction:column}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:21px 19px 16px}
+.panel-kicker{font-family:var(--mono);font-size:9px;letter-spacing:1.15px;color:#a6b2aa;font-weight:600;line-height:1.3}
+.panel-kicker span{color:#d0d8d1;margin:0 3px}
+.panel-heading h2,.modal h2{font-size:16px;line-height:1.25;margin:6px 0 0;font-weight:690;letter-spacing:.01em;color:#2c3e33}
+.heading-icon{width:33px;height:33px;display:grid;place-items:center;border:1px solid #e7ede7;border-radius:9px;color:#748e7e;background:#fbfcfb}
+.heading-icon .icon{width:17px;height:17px}
+.source-content{padding:0 17px 17px}
+.segmented{display:flex;background:#f2f5f1;border:1px solid #edf1ec;border-radius:7px;padding:3px}
+.segmented-button{flex:1;min-width:0;height:29px;background:transparent;border:0;border-radius:5px;color:#8a9a90;font-size:11px;font-weight:600;transition:all .15s}
+.segmented-button.active{background:white;color:#385c47;box-shadow:0 1px 4px rgba(32,54,38,.10)}
+.segmented-button:hover:not(.active){color:#476c55}
+.sample-select-wrap{position:relative;display:flex;align-items:center;gap:10px;border:1px solid #e8ede7;border-radius:8px;margin-top:15px;padding:9px 10px;background:#fcfdfb;min-height:54px}
+.sample-icon{height:32px;width:32px;display:grid;place-items:center;border-radius:7px;background:#eaf5ec;color:#548e68}
+.sample-icon .icon{width:17px;height:17px}
+.sample-select-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.sample-select-text label{font-size:9px;letter-spacing:.03em;color:#a3b0a6;pointer-events:none}
+.sample-select-text select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#405448;font-size:11.5px;font-weight:650;padding:0 12px 0 0;outline:none;width:100%;cursor:pointer}
+.sample-select-wrap>.chevron{width:14px;height:14px;color:#91a198;pointer-events:none}
+.sample-select-text select:focus-visible{outline:2px solid #8ac29d;outline-offset:2px}
+.input-block{margin-top:17px}
+.field-title{display:flex;justify-content:space-between;align-items:center}
+.field-title label{font-size:12px;font-weight:670;color:#425449}
+.field-title>span{font-family:var(--mono);color:#aab7ad;font-size:9px;letter-spacing:.9px}
+.field-description{color:#a2aea5;font-size:10px;line-height:1.4;margin:5px 0 8px}
+.code-input{display:block;width:100%;resize:vertical;background:#f8faf7;border:1px solid #e9eee8;border-radius:7px;color:#667970;font-family:var(--mono);font-size:11px;line-height:1.68;padding:10px 11px;outline:none;tab-size:2;transition:border-color .15s,box-shadow .15s;white-space:pre;scrollbar-width:thin;scrollbar-color:#d4dfd5 transparent}
+.code-input:focus{border-color:#8ccba1;box-shadow:0 0 0 3px rgba(136,196,154,.14);background:#fcfefb}
+.input-problem{height:104px;min-height:76px}
+.input-output{height:148px;min-height:90px}
+.input-coords{height:285px;min-height:125px}
+.output-block{margin-top:16px}
+.field-caption{font-size:10px;color:#9aa99e;line-height:1.7;margin:8px 0 0}
+.source-actions{display:flex;gap:8px;margin-top:16px}
+.render-button{height:39px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:7px;background:#335f49;color:#fff;font-size:11.5px;font-weight:650;transition:background .15s}
+.render-button:hover{background:#244c38}
+.render-button:disabled{opacity:.65;cursor:wait}
+.render-button .icon{width:14px;height:14px;fill:currentColor;stroke-width:1}
+.render-shortcut{font-family:var(--mono);font-size:8px;color:#aec8b7;margin-left:auto;margin-right:3px;font-weight:500;white-space:nowrap}
+.render-button{padding:0 10px 0 12px}
+.restore-button{height:39px;width:39px;display:grid;place-items:center;border:1px solid #e5ebe5;border-radius:7px;color:#8a9d90;background:#fff}
+.restore-button:hover{color:#315f48;border-color:#bcd1c0;background:#f8fbf8}
+.restore-button .icon{width:16px;height:16px}
+.input-error{font-size:10.5px;line-height:1.6;color:#a94b43;background:#fff3f1;border:1px solid #f3d7d2;padding:9px 10px;margin-top:10px;border-radius:7px;overflow-wrap:anywhere}
+.source-footer{margin:auto 17px 16px;display:flex;gap:10px;align-items:center;padding:12px 11px;background:#f5f8f3;border:1px solid #edf2eb;border-radius:8px}
+.source-footer-icon{display:grid;place-items:center;height:29px;width:29px;flex:none;border-radius:6px;background:#e5f1e5;color:#78a583}
+.source-footer-icon .icon{width:15px;height:15px}
+.source-footer strong{display:block;font-size:10px;color:#718b78;font-weight:650}
+.source-footer p{margin:3px 0 0;color:#a2b3a5;font-size:9px}
+.main-column{min-width:0;min-height:0;display:flex;flex-direction:column}
+.page-heading{height:103px;display:flex;align-items:flex-start;justify-content:space-between;padding:5px 3px 0 4px;flex:none}
+.eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:1.35px;font-weight:650;color:#96a69a;display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:#70b488;box-shadow:0 0 0 3px #e5f1e6}
+.eyebrow-slash{color:#c6d1c7;margin:0 1px}
+.page-heading h1{font-size:26px;letter-spacing:-.85px;line-height:1.1;color:#263c2e;margin:0;font-weight:700}
+.title-period{color:#65aa79}
+.page-heading p{font-size:11px;color:#92a096;margin:8px 0 0;letter-spacing:.02em}
+.page-heading-side{text-align:right;padding:7px 1px 0 8px}
+.header-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #e3ebe2;border-radius:6px;background:#fdfefd;padding:7px 9px;color:#758c7b;font-size:10px;white-space:nowrap}
+.header-chip>span{width:5px;height:5px;box-shadow:0 0 0 2px #eaf5ed}
+.scene-number{font-family:var(--mono);font-size:9px;letter-spacing:.9px;color:#bac6bc;margin-top:14px}
+.scene-number strong{font-weight:700;color:#859b8b}
+.viewport-shell{min-height:0;flex:1;display:flex;flex-direction:column;background:white;border:1px solid #e1e9df;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(46,73,49,.025)}
+.stage{min-height:250px;flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 49% 41%,#f8fbf6 0%,rgba(246,250,244,.85) 26%,rgba(239,246,237,0) 67%),linear-gradient(145deg,#edf4ec 0%,#e8f1e9 58%,#e5eee5 100%)}
+#sceneCanvas,#hudCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sceneCanvas{cursor:grab;touch-action:none;outline:none}
+#sceneCanvas.dragging{cursor:grabbing}
+#sceneCanvas.edit-mode-cursor,#sceneCanvas.edit-mode-cursor.dragging{cursor:default!important}
+#sceneCanvas.add-mode-cursor{cursor:crosshair!important}
+#sceneCanvas.move-mode-cursor{cursor:grab!important}
+#sceneCanvas.move-mode-cursor.dragging{cursor:grabbing!important}
+#hudCanvas{pointer-events:none}
+.stage-overlay{position:absolute;z-index:2;pointer-events:none}
+.stage-top-left{top:22px;left:23px}
+.stage-label{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.15px;color:#738e7b}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#75b68b;box-shadow:0 0 0 3px rgba(128,188,145,.15)}
+.stage-caption{font-size:10px;color:#a1b2a3;margin-top:8px;letter-spacing:.01em}
+.stage-caption span{color:#c4d1c4;margin:0 4px}
+.stage-caption b{font-family:var(--mono);font-size:10px;color:#879d8c;font-weight:600}
+.stage-top-right{top:19px;right:19px;display:flex;gap:7px;align-items:center}
+.view-badge{background:rgba(255,255,255,.61);border:1px solid rgba(218,230,217,.85);border-radius:6px;color:#91a796;font-family:var(--mono);font-size:8px;letter-spacing:.8px;padding:8px 9px;line-height:1}
+.stage-icon-button{pointer-events:auto;width:29px;height:29px;display:grid;place-items:center;border:1px solid rgba(218,230,217,.9);border-radius:6px;background:rgba(255,255,255,.65);color:#819a86}
+.stage-icon-button:hover{background:#fff;color:#35664c}
+.stage-icon-button .icon{width:15px;height:15px}
+.stage-bottom-left{left:23px;bottom:22px;display:flex;align-items:center;gap:8px;color:#9aafa0;font-family:var(--mono);font-size:8px;font-weight:600;letter-spacing:.8px}
+.coordinate-label{padding:5px 6px;background:rgba(255,255,255,.53);border:1px solid rgba(213,228,213,.8);border-radius:4px;color:#789480;font-size:8px}
+.viewport-toolbar{position:absolute;z-index:4;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;background:rgba(255,255,255,.94);border:1px solid rgba(222,233,222,.95);border-radius:9px;box-shadow:0 7px 18px rgba(58,86,62,.10),0 1px 3px rgba(54,77,57,.04);white-space:nowrap}
+.toolbar-group{display:flex;align-items:center;gap:1px}
+.tool-button{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#8b9e90}
+.tool-button:hover{background:#f0f6ef;color:#3e7756}
+.tool-button:disabled{opacity:.35;cursor:default;background:transparent;color:#8b9e90}
+.tool-button.active{background:#e6f2e7;color:#3b8b5b}
+.tool-button .icon{width:16px;height:16px;stroke-width:1.7}
+.mode-button{width:auto;min-width:48px;padding:0 7px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:9px;font-weight:650;white-space:nowrap}
+.mode-button .icon{width:14px;height:14px}
+@media(max-width:900px){.mode-button{width:30px;min-width:30px;padding:0}.mode-button span{display:none}}
+.tool-divider{height:22px;width:1px;background:#e8eee7;margin:0 2px}
+.zoom-value{font-family:var(--mono);font-size:10px;color:#6f8374;text-align:center;min-width:38px}
+.canvas-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;pointer-events:none;color:#8ba493}
+.canvas-placeholder .icon{width:34px;height:34px;opacity:.55}
+.canvas-placeholder strong{font-size:13px;color:#668372}
+.canvas-placeholder span{font-size:11px}
+.viewport-footer{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 17px;border-top:1px solid #eef2ed;background:#fff;color:#9ca99f;font-size:10px}
+.render-status,.gesture-hint{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.render-status strong{font-weight:600;color:#768d7c}
+.status-ring{height:12px;width:12px;display:grid;place-items:center;border:1px solid #d5ebd9;border-radius:50%;background:#eff8f0}
+.status-ring span{height:5px;width:5px;border-radius:50%;background:#77b98a}
+.footer-divider{width:1px;height:11px;background:#e6ece6;margin:0 3px}
+.gesture-hint .icon{height:14px;width:14px;color:#b0beb2}
+.gesture-hint span{color:#c6d1c7;margin:0 1px}
+.main-bottom-note{height:25px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 3px 1px;color:#b1bfb3;font-family:var(--mono);font-size:8px;font-weight:600;letter-spacing:1.05px;flex:none}
+.main-bottom-note>span:last-child{font-family:var(--sans);font-size:9px;letter-spacing:.04em;color:#b2c1b4;font-weight:400}
+.note-sparkle{color:#82b892;margin-left:4px;font-size:13px}
+.details-heading{padding-bottom:18px}
+.details-count{height:31px;width:31px;display:grid;place-items:center;border:1px solid #e9eee8;border-radius:8px;background:#fafcf9;font-family:var(--mono);font-size:10px;color:#9aab9d}
+.details-content{padding:0 18px 18px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-card{min-width:0;background:#f6f9f5;border:1px solid #eef3ec;border-radius:8px;padding:11px 12px 10px}
+.stat-card>span{font-size:10px;color:#94a499}
+.stat-card>div{display:flex;align-items:baseline;gap:5px;margin-top:5px}
+.stat-card strong{font-family:var(--mono);font-size:23px;line-height:1;font-weight:600;letter-spacing:-1.1px;color:#405f49}
+.stat-card small{font-size:9px;color:#acbbae}
+.stat-subline{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:11px;color:#a4b0a6;font-size:9.5px;white-space:nowrap}
+.stat-subline b{font-family:var(--mono);font-size:10px;font-weight:600;color:#778d7d;margin-left:3px}
+.stat-subline i{height:10px;width:1px;background:#e7ece6}
+.details-section{border-top:1px solid #edf1ec;margin-top:18px;padding-top:16px}
+.section-heading{display:flex;align-items:center;justify-content:space-between}
+.section-heading>div{display:flex;align-items:center;gap:8px}
+.section-heading h3{margin:0;font-size:12px;line-height:1.2;color:#43584a;font-weight:680}
+.section-index{font-family:var(--mono);font-size:9px;color:#b1c1b3;font-weight:600}
+.section-side{font-size:9px;color:#a6b5a9}
+.section-icon{height:15px;width:15px;color:#b4c2b5}
+.section-description{font-size:9.5px;color:#a7b5a9;margin:7px 0 8px}
+.legend-list{max-height:165px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d7dfd8 transparent}
+.legend-row{display:flex;align-items:center;gap:9px;width:100%;height:42px;padding:4px 4px;border:0;background:transparent;text-align:left;border-radius:7px;transition:background .15s,opacity .15s}
+.legend-row:hover{background:#f6f9f5}
+.legend-row.is-hidden{opacity:.44}
+.legend-swatch{width:27px;height:27px;flex:none;border:1px solid rgba(41,65,48,.08);border-radius:7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.legend-text{min-width:0;flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+.legend-name{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#607368;font-weight:650}
+.legend-name small{font-size:9px;color:#a3b2a6;font-weight:400}
+.legend-count{font-family:var(--mono);font-size:10px;color:#84988a;white-space:nowrap}
+.legend-eye{height:14px;width:14px;color:#b6c6b8;margin-left:3px}
+.connectivity-card{display:flex;gap:8px;align-items:center;margin-top:9px;background:#eff8ef;border:1px solid #e2f1e3;border-radius:7px;padding:9px 9px}
+.connectivity-card.warning{background:#fff7ea;border-color:#f7ead1}
+.connect-icon{height:22px;width:22px;flex:none;display:grid;place-items:center;color:#5fa978;background:#ddf0df;border-radius:50%}
+.connect-icon .icon{width:13px;height:13px;stroke-width:2}
+.connectivity-card.warning .connect-icon{background:#f8e9cb;color:#bc8a3e}
+.connectivity-card strong{display:block;color:#6c9a76;font-size:10px;font-weight:650}
+.connectivity-card span:not(.connect-icon){display:block;color:#9dbba0;font-size:9px;margin-top:3px}
+.connectivity-card.warning strong{color:#a98042}.connectivity-card.warning span:not(.connect-icon){color:#c2a776}
+.layer-section{margin-top:17px}
+.layer-value-row{display:flex;justify-content:space-between;align-items:center;margin-top:13px;color:#718678;font-size:10px}
+.layer-value-row span:last-child{font-family:var(--mono);font-size:9px;color:#adbcae}
+.layer-range{display:block;appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:13px 0 9px;border:0;border-radius:9px;background:#e6eee4;outline:none;cursor:pointer}
+.layer-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;border:3px solid #fff;border-radius:50%;background:#79b88b;box-shadow:0 0 0 1px #80b995,0 1px 3px rgba(53,98,63,.18)}
+.layer-range::-moz-range-thumb{width:8px;height:8px;border:3px solid #fff;border-radius:50%;background:#79b88b;box-shadow:0 0 0 1px #80b995}
+.range-labels{display:flex;justify-content:space-between;color:#b3c0b4;font-size:9px}
+.display-section{margin-top:16px;padding-top:15px}
+.display-section .section-heading{margin-bottom:8px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;min-height:29px;color:#819186;font-size:10px;cursor:pointer}
+.switch{position:relative;width:26px;height:15px;display:inline-block}
+.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.switch>span{position:absolute;inset:0;pointer-events:none;background:#d8e0d8;border-radius:10px;transition:background .15s}
+.switch>span:after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;background:white;border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .15s}
+.switch input:checked+span{background:#86bf94}.switch input:checked+span:after{transform:translateX(11px)}
+.switch input:focus-visible+span{outline:3px solid rgba(83,164,119,.38);outline-offset:2px}
+.selection-card{display:flex;gap:9px;align-items:center;margin-top:14px;border:1px dashed #dce8dc;background:#fafcf9;border-radius:8px;padding:10px}
+.selection-icon{height:29px;width:29px;display:grid;place-items:center;flex:none;border-radius:7px;background:#eef5ec;color:#8eb69a}
+.selection-icon .icon{width:15px;height:15px}
+.selection-card strong{display:block;font-size:10px;color:#7a9380;font-weight:650;line-height:1.4}
+.selection-card p{margin:3px 0 0;color:#abbcaf;font-size:9px;line-height:1.4}
+.selection-card.selected{border-style:solid;border-color:#dcebdd;background:#f3faf1}
+.selection-info{min-width:0;flex:1}
+.selection-delete{flex:none;height:27px;padding:0 8px;border:1px solid #efd8d3;border-radius:6px;background:#fff8f6;color:#a76558;font-size:10px;font-weight:650}
+.selection-delete:hover{background:#fff0ec;border-color:#e7bdb4}
+.edit-overlay{position:absolute;z-index:6;bottom:22px;left:23px;display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.edit-overlay > *{pointer-events:auto}
+.edit-panel{background:rgba(255,255,255,.92);border:1px solid #dce8dc;border-radius:8px;padding:9px 11px;box-shadow:0 4px 16px rgba(58,86,62,.08);font-size:9.5px;color:#5a7564;line-height:1.45;min-width:160px;backdrop-filter:blur(2px)}
+.edit-header{font-weight:700;color:#345c48;font-size:9px;letter-spacing:.9px;font-family:var(--mono);margin-bottom:4px;display:flex;align-items:center;gap:5px}
+.edit-row{margin-top:2px;opacity:.88}
+.edit-controls{display:flex;align-items:center;gap:6px}
+.edit-btn{width:32px;height:32px;border:0;border-radius:8px;background:#31533e;color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(49,83,62,.22);transition:background .15s,transform .15s}
+.edit-btn:hover{background:#244232;transform:translateY(-1px)}
+.edit-btn .icon{width:14px;height:14px}
+.edit-color-picker{display:flex;flex-wrap:wrap;gap:5px;max-width:235px;background:rgba(255,255,255,.94);border:1px solid #dde8dc;border-radius:7px;padding:6px;box-shadow:0 2px 10px rgba(58,86,62,.1)}
+.color-custom{position:relative;width:22px;height:22px;display:grid;place-items:center;flex:none;border:1px dashed #9aab9f;border-radius:50%;background:conic-gradient(#ed7465,#f3c64d,#71bd87,#5e9cdf,#ad7ddb,#ed7465);color:white;font-size:16px;font-weight:700;text-shadow:0 1px 3px #52645a;cursor:pointer;overflow:hidden}
+.color-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.color-dot{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .1s,border-color .1s;outline:none}
+.color-dot:hover{transform:scale(1.15);border-color:#fff;box-shadow:0 0 0 2px rgba(83,164,119,.38)}
+.color-dot.active{transform:scale(1.15);border-color:#fff;box-shadow:0 0 0 2px #6aad82}
+.edit-mode-cursor{cursor:default!important}
+.edit-overlay{left:14px;right:auto;top:74px;bottom:auto;align-items:flex-start;flex-direction:column;gap:8px;width:255px;max-width:calc(100% - 28px)}
+.edit-instructions{width:100%;min-width:0}
+.edit-form{width:100%;min-width:0;padding:9px 10px}
+.edit-coordinate-fields{display:grid;grid-template-columns:repeat(3,minmax(55px,1fr));gap:6px;margin:7px 0}
+.edit-coordinate-fields label{font:600 9px var(--mono);color:#829487;display:flex;flex-direction:column;gap:4px}
+.edit-coordinate-fields input{width:100%;height:29px;border:1px solid #dfe8de;border-radius:5px;background:#fff;padding:4px 6px;color:#385541;font:600 11px var(--mono)}
+.edit-form-actions{display:flex;gap:6px;margin-bottom:7px}
+.edit-action{height:29px;border:1px solid #dce7dc;border-radius:5px;background:#fff;color:#627968;padding:0 9px;font-size:10px;font-weight:650}
+.edit-action.primary{background:#315f47;border-color:#315f47;color:white}
+.edit-action:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:900px){.edit-overlay{left:8px;right:auto;top:68px;bottom:auto;width:240px;max-width:calc(100% - 16px)}.edit-instructions{display:none}.edit-form{min-width:0}}
+.selection-card.selected strong{color:#426d50;font-family:var(--mono);font-size:10px}
+.selection-card.selected p{color:#84a68c}
+.selection-color{width:29px;height:29px;flex:none;border-radius:7px;border:1px solid rgba(40,70,45,.10)}
+.modal-backdrop{position:fixed;z-index:20;inset:0;display:flex;justify-content:center;align-items:center;padding:20px;background:rgba(34,51,41,.38);backdrop-filter:blur(3px)}
+.modal{width:min(100%,440px);max-height:min(90vh,760px);overflow:auto;border:1px solid #e5ede4;border-radius:14px;background:#fff;box-shadow:0 20px 70px rgba(23,45,30,.18);padding:24px}
+.modal-top{display:flex;justify-content:space-between;align-items:flex-start}
+.modal h2{font-size:20px;margin-top:7px}
+.icon-close{width:30px;height:30px;display:grid;place-items:center;border:1px solid #eaf0e9;border-radius:7px;background:#fbfcfb;color:#8fa396}
+.icon-close:hover{background:#f1f6f0;color:#426a4e}
+.icon-close .icon{height:16px;width:16px}
+.modal-intro{font-size:11px;color:#95a59a;line-height:1.8;margin:10px 0 19px}
+.export-info{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #e8efe6;border-radius:9px;background:#f8fbf7}
+.export-file-icon{height:36px;width:36px;display:grid;place-items:center;border-radius:8px;background:#e5f3e6;color:#6aa77a}
+.export-file-icon .icon{height:18px;width:18px}
+.export-info>div:nth-child(2){flex:1;min-width:0}
+.export-info strong,.export-info span{display:block}
+.export-info strong{font-family:var(--mono);font-size:11px;color:#4c6954;overflow:hidden;text-overflow:ellipsis}
+.export-info>div:nth-child(2) span{font-size:10px;color:#9caf9f;margin-top:4px}
+.png-tag{font-family:var(--mono);font-size:9px;color:#83a589!important;border:1px solid #dcebdd;border-radius:5px;padding:5px 6px}
+.option-field{border:0;padding:0;margin:19px 0 0;min-width:0}
+.option-field legend{font-size:11px;color:#536b5a;font-weight:650;margin:0 0 9px;padding:0}
+.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.option-choice{position:relative;cursor:pointer}
+.option-choice input{position:absolute;opacity:0}
+.option-choice>span{min-height:41px;display:flex;align-items:center;gap:9px;border:1px solid #e7eee5;border-radius:7px;padding:9px 11px;color:#8a9d8e;font-size:11px;transition:all .15s}
+.option-choice input:checked+span{border-color:#8ac399;background:#f3faf2;color:#4f8060;box-shadow:0 0 0 1px rgba(138,195,153,.1)}
+.option-choice input:focus-visible+span{outline:3px solid rgba(83,164,119,.38);outline-offset:2px}
+.option-choice small{color:#b3c0b4;margin-left:auto;font-size:10px}
+.background-swatch{display:block;width:20px;height:20px;border:1px solid #dce7d9;border-radius:4px}
+.light-swatch{background:#eef5ec}.transparent-swatch{background-color:#fff;background-image:linear-gradient(45deg,#e2e7e2 25%,transparent 25%),linear-gradient(-45deg,#e2e7e2 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e7e2 75%),linear-gradient(-45deg,transparent 75%,#e2e7e2 75%);background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0}
+.export-checkbox{display:flex;gap:8px;align-items:center;color:#8e9f92;font-size:10.5px;margin-top:17px;cursor:pointer}
+.export-checkbox input{accent-color:#6bad7f}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #eef2ed;margin-top:20px;padding-top:18px}
+.modal-cancel{height:38px;padding:0 17px;border:1px solid #e6ece5;background:#fff;border-radius:7px;color:#8b9a8e;font-size:11px}
+.modal-cancel:hover{background:#f8fbf7}
+.modal-primary{height:38px;padding:0 16px;font-size:11px}
+.export-fallback{display:block;margin-top:12px;color:#397a52;font-size:11px;text-align:right;text-decoration:underline}
+.help-step{display:flex;gap:13px;padding:14px 0;border-top:1px solid #eff3ee}
+.help-step>span{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:7px;background:#edf6ec;color:#80aa89;font-family:var(--mono);font-size:10px;font-weight:700}
+.help-step strong{font-size:11px;color:#526d58}
+.help-step p{font-size:10.5px;line-height:1.8;color:#98a99b;margin:5px 0 0}
+.help-note{display:flex;gap:8px;padding:11px;background:#f6f9f4;border-radius:7px;color:#8fa594;font-size:10px;line-height:1.7}
+.help-note .icon{height:15px;width:15px;margin-top:1px}
+.help-note code{font-family:var(--mono);color:#6b9373}
+.help-done{width:100%;margin-top:18px}
+.toast{position:fixed;z-index:50;bottom:26px;left:50%;transform:translate(-50%,12px);display:flex;align-items:center;max-width:calc(100vw - 30px);padding:10px 15px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:#31533e;color:white;box-shadow:0 8px 25px rgba(34,61,42,.18);font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (min-width:1600px){.workspace{grid-template-columns:280px minmax(450px,1fr) 288px;gap:18px;padding-left:22px;padding-right:22px}.source-content{padding-left:19px;padding-right:19px}.details-content{padding-left:20px;padding-right:20px}.page-heading h1{font-size:28px}}
+@media (max-width:1150px){.workspace{grid-template-columns:240px minmax(360px,1fr) 238px;gap:10px;padding:12px}.panel-heading{padding-left:15px;padding-right:15px}.source-content{padding-left:13px;padding-right:13px}.source-footer{margin-left:13px;margin-right:13px}.details-content{padding-left:13px;padding-right:13px}.topbar{padding:0 18px}.topbar-actions{gap:13px}.local-indicator{display:none}.gesture-hint{font-size:0;gap:4px}.gesture-hint .icon{font-size:initial}.gesture-hint span{display:none}.stage-bottom-left{left:15px}.viewport-toolbar{bottom:16px}.details-section{margin-top:14px;padding-top:13px}}
+@media (max-width:850px){body{height:auto;overflow:auto}.topbar{height:62px;position:relative}.topbar-divider,.breadcrumb{display:none}.topbar-actions{margin-left:auto}.top-help span{display:none}.top-help .icon{height:19px;width:19px}.workspace{height:auto;display:flex;flex-direction:column;gap:12px;padding:13px}.main-column{order:1;min-height:650px}.source-panel{order:2}.details-panel{order:3}.panel{overflow:visible}.page-heading{height:96px}.viewport-shell{min-height:510px}.stage{min-height:460px}.main-bottom-note{height:25px}.source-content{padding:0 17px 17px}.source-footer{margin:0 17px 17px}.input-problem{height:110px}.input-output{height:160px}.details-content{padding:0 17px 17px}.details-panel .details-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.stats-grid,.stat-subline{grid-column:1/-1}.stat-subline{justify-content:flex-start;gap:14px}.color-section{grid-column:1;grid-row:3 / span 3}.layer-section{grid-column:2;grid-row:3}.display-section{grid-column:2;grid-row:4}.selection-card{grid-column:2;grid-row:5;align-self:start}.legend-list{max-height:220px}.panel-heading{padding:19px 17px 16px}.panel-heading h2{font-size:16px}}
+@media (max-width:520px){.topbar{padding:0 14px;gap:5px}.brand{min-width:0}.brand-word{font-size:18px}.brand-mark{width:34px;height:34px}.topbar-actions{gap:11px}.export-button{height:36px;padding:0 11px;font-size:11px}.workspace{padding:10px;gap:10px}.page-heading{height:97px;padding-left:3px}.page-heading h1{font-size:23px}.page-heading p{font-size:10px}.page-heading-side{padding-top:6px}.header-chip{font-size:9px;padding:7px}.scene-number{font-size:8px}.main-column{min-height:600px}.viewport-shell{min-height:480px}.stage{min-height:430px}.stage-top-left{top:17px;left:16px}.stage-top-right{top:15px;right:14px}.view-badge{font-size:7px;padding:8px 7px}.stage-caption{font-size:9px}.viewport-toolbar{bottom:14px;gap:2px;padding:4px}.tool-button{width:27px;height:28px}.zoom-value{min-width:32px;font-size:9px}.tool-divider{margin:0 1px}.stage-bottom-left{bottom:65px;left:16px}.viewport-footer{padding:0 12px;font-size:9px}.gesture-hint{display:none}.main-bottom-note{font-size:7px}.details-panel .details-content{display:block}.legend-list{max-height:200px}.selection-card{margin-top:15px}.modal{padding:20px}.toast{font-size:10px;white-space:normal;text-align:center}}
+
+</style>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2.8 8 4.5v9.4l-8 4.5-8-4.5V7.3L12 2.8Z"/><path d="m4.3 7.5 7.7 4.4 7.7-4.4M12 12v9"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-12-2 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6.8L20 12M4 12l2 5.2A7 7 0 0 0 18.5 15"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.8c-.9.7-1.6 1.2-1.6 2.6M12 17h.01"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.3 9.1c1.1 1.5 1.5 3 1 4.1-1 2.3-5.3 2.6-9.6.8-4.3-1.8-7-5.1-6-7.4.5-1.1 1.8-1.8 3.7-1.9M4.7 14.9c-1.1-1.5-1.5-3-1-4.1.2-.4.5-.8.8-1.1m11.1 9.6c-1.9.1-4.3-.4-6.5-1.3"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v5c0 4.3-2.6 7-6.6 7h-.7c-2.4 0-3.8-.9-5-2.6L4.5 13a1.6 1.6 0 0 1 2.4-2l1.1 1.2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-projection" viewBox="0 0 24 24"><path d="m5 6 13-2v14L5 20V6Zm0 0 5 4m8-6-8 6m0 0v8m8 0-8 2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M9.3 4v16m5.4-16v16M4 9.3h16M4 14.7h16"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.7 6.1c.4-.1.9-.1 1.3-.1 6 0 9.5 6 9.5 6a14 14 0 0 1-3.1 3.5M6.5 7.5A15 15 0 0 0 2.5 12s3.5 6 9.5 6a9 9 0 0 0 3.2-.6M10.2 10.2a2.5 2.5 0 0 0 3.6 3.6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.2 4.2L19 6.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 19h18.4L12 3Zm0 6v4.5m0 2.8v.2"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m5 3 13 10-6 .5-2.4 5.5L5 3Z"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5v12h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9M18 14v5H5V6h5"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Cubeform 首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.7v12.6L16 28.5 5 22.3V9.7L16 3.5Z" fill="#d9f2de"/><path d="M16 3.5 27 9.7 16 16 5 9.7 16 3.5Z" fill="#a8dfbb"/><path d="M16 16v12.5L5 22.3V9.7L16 16Z" fill="#6ac293"/><path d="M16 16v12.5l11-6.2V9.7L16 16Z" fill="#329c6f"/><path d="M16 3.5 27 9.7v12.6L16 28.5 5 22.3V9.7L16 3.5Zm0 12.5 11-6.3M16 16 5 9.7M16 16v12.5" stroke="#176b4d" stroke-width="1.15" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-word">cubeform<span class="brand-period">.</span><small>3D VISUALIZER</small></span>
+    </a>
+    <div class="topbar-divider"></div>
+    <div class="breadcrumb"><span>工作区</span><svg class="icon tiny"><use href="#i-chevron-right"/></svg><strong>Connected Cubes</strong></div>
+    <div class="topbar-actions">
+      <span class="local-indicator"><span></span>本地运行，数据不上传</span>
+      <button class="top-help" id="helpButton" type="button"><svg class="icon"><use href="#i-help"/></svg><span>使用说明</span></button>
+      <button class="export-button" id="openExport" type="button"><svg class="icon"><use href="#i-download"/></svg><span>导出图片</span></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel source-panel" aria-label="数据源">
+      <div class="panel-heading source-heading">
+        <div><div class="panel-kicker">WORKSPACE <span>/</span> 01</div><h2>数据源</h2></div>
+        <div class="heading-icon"><svg class="icon"><use href="#i-code"/></svg></div>
+      </div>
+
+      <div class="source-content">
+        <div class="segmented source-tabs" role="tablist" aria-label="数据格式">
+          <button class="segmented-button active" id="cfTab" type="button" role="tab" aria-selected="true">题目格式</button>
+          <button class="segmented-button" id="coordsTab" type="button" role="tab" aria-selected="false">坐标列表</button>
+        </div>
+
+        <div class="sample-select-wrap">
+          <div class="sample-icon"><svg class="icon"><use href="#i-cube"/></svg></div>
+          <div class="sample-select-text"><label for="exampleSelect">载入示例</label><select id="exampleSelect" aria-label="选择并载入官方示例"><option value="1">官方示例 01</option><option value="2">官方示例 02</option></select></div>
+          <svg class="icon chevron"><use href="#i-chevron-down"/></svg>
+        </div>
+
+        <div id="cfFields">
+          <div class="input-block">
+            <div class="field-title"><label for="problemInput">题目输入</label><span>INPUT</span></div>
+            <div class="field-description">n m k + 初始颜色矩阵</div>
+            <textarea id="problemInput" class="code-input input-problem" spellcheck="false" aria-label="Codeforces 题目输入"></textarea>
+          </div>
+          <div class="input-block output-block">
+            <div class="field-title"><label for="solutionInput">构造输出</label><span>OUTPUT</span></div>
+            <div class="field-description">p + 每个新增方块的 x y z c</div>
+            <textarea id="solutionInput" class="code-input input-output" spellcheck="false" aria-label="Codeforces 构造输出"></textarea>
+          </div>
+        </div>
+
+        <div id="coordsFields" hidden>
+          <div class="input-block coords-block">
+            <div class="field-title"><label for="coordsInput">方块坐标</label><span>COORDINATES</span></div>
+            <div class="field-description">每行一个方块：x y z c</div>
+            <textarea id="coordsInput" class="code-input input-coords" spellcheck="false" aria-label="方块坐标列表"></textarea>
+            <p class="field-caption">坐标与颜色编号均从 1 开始。也可在第一行填写方块总数。</p>
+          </div>
+        </div>
+
+        <div class="source-actions">
+          <button class="render-button" id="renderButton" type="button"><svg class="icon"><use href="#i-play"/></svg><span>渲染场景</span><span class="render-shortcut">⌘ / Ctrl ↵</span></button>
+          <button class="restore-button" id="restoreButton" type="button" title="重新载入当前示例" aria-label="重新载入当前示例"><svg class="icon"><use href="#i-refresh"/></svg></button>
+        </div>
+        <div id="inputError" class="input-error" role="alert" hidden></div>
+      </div>
+
+      <div class="source-footer">
+        <div class="source-footer-icon"><svg class="icon"><use href="#i-file"/></svg></div>
+        <div><strong>为构造题而造</strong><p>粘贴数据，即刻看见答案。</p></div>
+      </div>
+    </aside>
+
+    <section class="main-column" aria-label="三维可视化工作区">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> VISUAL WORKSPACE <span class="eyebrow-slash">/</span> CF 1965E</div>
+          <h1>Connected Cubes<span class="title-period">.</span></h1>
+          <p>让每一个构造，在空间中变得清晰。</p>
+        </div>
+        <div class="page-heading-side"><div class="header-chip"><span></span> 交互式 3D 场景</div><div class="scene-number">SCENE <strong>01</strong> / 01</div></div>
+      </div>
+
+      <div class="viewport-shell">
+        <div class="stage" id="stage">
+          <canvas id="sceneCanvas" tabindex="0" aria-label="三维方块场景；拖动旋转，滚轮缩放，单击选择方块"></canvas>
+          <canvas id="hudCanvas" aria-hidden="true"></canvas>
+          <div class="stage-top-left stage-overlay">
+            <div class="stage-label"><span class="live-dot"></span> SCENE PREVIEW</div>
+            <div class="stage-caption">三维场景预览 <span> / </span> <b id="stageCount">25</b> CUBES</div>
+          </div>
+          <div class="stage-top-right stage-overlay">
+            <span class="view-badge" id="projectionBadge">ORTHOGRAPHIC</span>
+            <button class="stage-icon-button" id="topFit" type="button" title="重置视角" aria-label="重置视角"><svg class="icon"><use href="#i-focus"/></svg></button>
+          </div>
+          <div class="canvas-placeholder" id="canvasPlaceholder" hidden><svg class="icon"><use href="#i-cube"/></svg><strong>没有可见的方块</strong><span>在右侧重新显示颜色，或选择其他图层。</span></div>
+          <div class="stage-bottom-left stage-overlay"><span class="coordinate-label">XYZ</span><span id="stageLayerLabel">ALL LAYERS</span></div>
+          <div class="edit-overlay" id="editOverlay" hidden>
+            <div class="edit-panel edit-instructions">
+              <div class="edit-header"><span class="live-dot"></span><span id="modeHintTitle">交互工具</span></div>
+              <div class="edit-row" id="modeHintLine1">选择一种场景交互模式</div>
+              <div class="edit-row" id="modeHintLine2">透明预选框会显示添加位置</div>
+            </div>
+            <div class="edit-panel edit-form" aria-label="方块编辑器">
+              <div class="edit-header" id="editFormTitle">新增方块</div>
+              <div class="edit-coordinate-fields">
+                <label>X<input id="editX" type="number" min="-100" max="100" step="1" value="1"></label>
+                <label>Y<input id="editY" type="number" min="-100" max="100" step="1" value="1"></label>
+                <label>Z<input id="editZ" type="number" min="1" max="100" step="1" value="1"></label>
+              </div>
+              <div class="edit-form-actions">
+                <button class="edit-action primary" id="saveCubeBtn" type="button">添加方块</button>
+                <button class="edit-action" id="deleteCubeBtn" type="button" title="删除选中方块" disabled>删除选中</button>
+              </div>
+              <div class="edit-color-picker" id="editColorPicker" aria-label="选择颜色或自定义颜色"></div>
+            </div>
+          </div>
+          <div class="viewport-toolbar" aria-label="视图工具">
+            <div class="toolbar-group" role="group" aria-label="交互模式">
+              <button type="button" class="tool-button active" id="orbitTool" title="旋转视角" aria-label="旋转视角" aria-pressed="true"><svg class="icon"><use href="#i-orbit"/></svg></button>
+              <button type="button" class="tool-button" id="panTool" title="平移视角" aria-label="平移视角" aria-pressed="false"><svg class="icon"><use href="#i-hand"/></svg></button>
+            </div>
+            <div class="tool-divider"></div>
+            <div class="toolbar-group zoom-group" role="group" aria-label="缩放">
+              <button type="button" class="tool-button" id="zoomOut" title="缩小" aria-label="缩小"><svg class="icon"><use href="#i-minus"/></svg></button>
+              <span class="zoom-value" id="zoomValue">100%</span>
+              <button type="button" class="tool-button" id="zoomIn" title="放大" aria-label="放大"><svg class="icon"><use href="#i-plus"/></svg></button>
+            </div>
+            <div class="tool-divider"></div>
+            <div class="toolbar-group" role="group" aria-label="撤销和重做">
+              <button type="button" class="tool-button" id="undoTool" title="撤销 (Ctrl/⌘ Z)" aria-label="撤销" disabled><svg class="icon"><use href="#i-undo"/></svg></button>
+              <button type="button" class="tool-button" id="redoTool" title="重做 (Ctrl/⌘ Shift Z)" aria-label="重做" disabled><svg class="icon"><use href="#i-redo"/></svg></button>
+            </div>
+            <div class="tool-divider"></div>
+            <button type="button" class="tool-button" id="fitTool" title="重置视角" aria-label="重置视角"><svg class="icon"><use href="#i-focus"/></svg></button>
+            <button type="button" class="tool-button" id="projectionTool" title="切换正交 / 透视投影" aria-label="切换正交或透视投影"><svg class="icon"><use href="#i-projection"/></svg></button>
+            <div class="tool-divider"></div>
+            <div class="toolbar-group mode-switch" role="group" aria-label="场景交互模式">
+              <button type="button" class="tool-button mode-button" id="addModeTool" title="添加方块：指针跟随透明预选框，点击放置" aria-label="添加方块模式" aria-pressed="false"><svg class="icon"><use href="#i-plus"/></svg><span>添加</span></button>
+              <button type="button" class="tool-button mode-button" id="moveModeTool" title="移动 / 删除方块：选择方块后拖动或删除" aria-label="移动或删除方块模式" aria-pressed="false"><svg class="icon"><use href="#i-cursor"/></svg><span>移动</span></button>
+              <button type="button" class="tool-button mode-button active" id="viewModeTool" title="仅移动视角：不会选中或编辑方块" aria-label="仅移动视角模式" aria-pressed="true"><svg class="icon"><use href="#i-orbit"/></svg><span>视角</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="viewport-footer">
+          <div class="render-status"><span class="status-ring"><span></span></span><strong id="renderStatus">渲染就绪</strong><span class="footer-divider"></span><span id="visibleStatus">25 / 25 方块可见</span></div>
+          <div class="gesture-hint"><svg class="icon"><use href="#i-mouse"/></svg> 视角模式拖拽旋转 <span>·</span> 添加模式点击放置 <span>·</span> 移动模式拖动方块</div>
+        </div>
+      </div>
+      <div class="main-bottom-note"><span>BUILT FOR CURIOUS MINDS</span><span>三维构造，可见即所得 <span class="note-sparkle">✳</span></span></div>
+    </section>
+
+    <aside class="panel details-panel" aria-label="场景详情">
+      <div class="panel-heading details-heading">
+        <div><div class="panel-kicker">OVERVIEW <span>/</span> 场景概览</div><h2>场景详情</h2></div>
+        <div class="details-count" id="detailsCount">01</div>
+      </div>
+      <div class="details-content">
+        <div class="stats-grid">
+          <div class="stat-card"><span>方块总数</span><div><strong id="totalStat">25</strong><small>个</small></div></div>
+          <div class="stat-card"><span>颜色组</span><div><strong id="colorStat">03</strong><small>组</small></div></div>
+        </div>
+        <div class="stat-subline"><span>初始 <b id="initialStat">12</b></span><i></i><span>新增 <b id="addedStat">13</b></span><i></i><span>高度 <b id="heightStat">3</b></span></div>
+
+        <div class="details-section color-section">
+          <div class="section-heading"><div><span class="section-index">01</span><h3>颜色与连通</h3></div><span class="section-side" id="colorGroupCount">3 组</span></div>
+          <p class="section-description">点击颜色组，切换半透明 / 不透明显示。</p>
+          <div class="legend-list" id="legendList"></div>
+          <div class="connectivity-card" id="connectivityCard"><span class="connect-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><strong id="connectTitle">所有颜色均已连通</strong><span id="connectDescription">3 / 3 个颜色组通过检查</span></div></div>
+        </div>
+
+        <div class="details-section layer-section">
+          <div class="section-heading"><div><span class="section-index">02</span><h3>图层查看</h3></div><svg class="icon section-icon"><use href="#i-layers"/></svg></div>
+          <div class="layer-value-row"><span id="layerValue">全部图层</span><span id="layerCountLabel">Z = 1–3</span></div>
+          <input id="layerRange" class="layer-range" type="range" min="0" max="3" value="0" step="1" aria-label="选择查看的高度层，零表示全部图层">
+          <div class="range-labels"><span>全部</span><span>按高度筛选</span></div>
+        </div>
+
+        <div class="details-section display-section">
+          <div class="section-heading"><div><span class="section-index">03</span><h3>显示设置</h3></div></div>
+          <label class="switch-row"><span>辅助网格</span><span class="switch"><input id="gridToggle" type="checkbox" checked><span></span></span></label>
+          <label class="switch-row"><span>方块描边</span><span class="switch"><input id="edgeToggle" type="checkbox" checked><span></span></span></label>
+        </div>
+
+        <div class="selection-card" id="selectionCard">
+          <div class="selection-icon"><svg class="icon"><use href="#i-cursor"/></svg></div>
+          <div><strong>探索每个方块</strong><p>点击场景查看坐标与颜色</p></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="exportModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+      <div class="modal-top"><div><div class="panel-kicker">SAVE YOUR SCENE</div><h2 id="exportTitle">导出图片</h2></div><button class="icon-close" data-close="exportModal" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <p class="modal-intro">将当前视角保存为 PNG 图片，方便分享或记录构造过程。</p>
+      <div class="export-info"><div class="export-file-icon"><svg class="icon"><use href="#i-file"/></svg></div><div><strong>connected-cubes.png</strong><span id="exportDimensions">PNG 图片 · 2× 分辨率</span></div><span class="png-tag">PNG</span></div>
+      <fieldset class="option-field"><legend>图片背景</legend><div class="option-grid"><label class="option-choice"><input type="radio" name="exportBackground" value="light" checked><span><i class="background-swatch light-swatch"></i>浅色背景</span></label><label class="option-choice"><input type="radio" name="exportBackground" value="transparent"><span><i class="background-swatch transparent-swatch"></i>透明背景</span></label></div></fieldset>
+      <fieldset class="option-field"><legend>图片尺寸</legend><div class="option-grid"><label class="option-choice"><input type="radio" name="exportScale" value="1"><span>1× <small>标准</small></span></label><label class="option-choice"><input type="radio" name="exportScale" value="2" checked><span>2× <small>高清</small></span></label></div></fieldset>
+      <label class="export-checkbox"><input id="exportAxes" type="checkbox" checked><span>包含角落坐标轴</span></label>
+      <div class="modal-actions"><button class="modal-cancel" data-close="exportModal" type="button">取消</button><button class="modal-primary" id="downloadPng" type="button"><svg class="icon"><use href="#i-download"/></svg>下载 PNG</button></div>
+      <a class="export-fallback" id="downloadFallback" hidden download="connected-cubes.png">如果浏览器没有自动下载，点击这里保存 PNG</a>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-top"><div><div class="panel-kicker">A LITTLE FIELD GUIDE</div><h2 id="helpTitle">使用说明</h2></div><button class="icon-close" data-close="helpModal" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <p class="modal-intro">把抽象的坐标，变成可以旋转观察的空间。</p>
+      <div class="help-step"><span>01</span><div><strong>粘贴题目数据</strong><p>左侧分别填写题目输入和程序输出，点击「渲染场景」。输出为空时只显示初始方块；输出为 -1 时也只显示初始方块。</p></div></div>
+      <div class="help-step"><span>02</span><div><strong>自由探索场景</strong><p>拖拽旋转，滚轮缩放；右键或按住 Shift 拖拽平移。点击方块查看坐标。也可以切换颜色和高度层。</p></div></div>
+      <div class="help-step"><span>03</span><div><strong>检查与导出</strong><p>右侧自动检查相同颜色是否面相连；右上角可以按当前视角导出 PNG。所有数据仅在本地处理。</p></div></div>
+      <div class="help-note"><svg class="icon"><use href="#i-code"/></svg><span>坐标列表模式支持每行一个 <code>x y z c</code>，第一行可选填方块数量。</span></div>
+      <button class="modal-primary help-done" data-close="helpModal" type="button">开始探索 <svg class="icon"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+/* Cubeform — a self-contained renderer for CF 1965E.
+   No network requests, external libraries, server, or worker are required. */
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const examples = {
+    1: {
+      input: `3 4 3\n3 2 3 1\n1 1 1 1\n1 3 3 2`,
+      output: `13\n1 1 2 3\n1 3 2 3\n2 1 2 3\n2 2 2 3\n2 3 2 3\n3 3 2 3\n1 2 2 2\n1 2 3 2\n1 3 3 2\n1 4 3 2\n2 4 3 2\n3 4 3 2\n3 4 2 2`
+    },
+    2: {
+      input: `2 2 2\n2 1\n1 2`,
+      output: `9\n1 3 1 1\n2 3 1 1\n3 1 1 1\n3 2 1 1\n3 3 1 1\n1 1 2 2\n1 2 2 2\n2 1 2 2\n2 2 2 2`
+    }
+  };
+
+  const palette = [
+    '#e98d7b', '#82addd', '#78b991', '#e6ba74', '#ab9bd1',
+    '#df9bab', '#70bfc0', '#c9a179', '#9ebc72', '#8e9fc9',
+    '#d2a0cc', '#d1a981', '#b4bf83', '#88c0b3', '#d99984'
+  ];
+  const colorNames = ['珊瑚红', '天空蓝', '薄荷绿', '暖杏黄', '雾紫色', '玫瑰粉', '湖水青', '焦糖色','嫩芽绿','蓝灰','丁香紫','沙棕','鼠尾草','浅青','砖红'];
+  const state = {
+    mode: 'cf', cubes: [], positionMap: new Map(), groups: [], layers: [], layerIndex: 0,
+    hiddenColors: new Set(), visibleIndices: [], selected: null, initialCount: 0,
+    addedCount: 0, noSolution: false, bounds: null, grid: true, edges: true,
+    camera: { azimuth: 2.34, elevation: 0.60, target: [0, 0, 0], halfHeight: 4,
+      fitHalfHeight: 4, projection: 'ortho', extent: 4 },
+    tool: 'orbit', interactionMode: 'view', editColor: 1, editDrag: null, preview: null,
+    customColors:new Map(), nextCustomColor:51
+  };
+  const history={undo:[],redo:[],limit:100};
+
+  let toastTimer = null;
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2700);
+  }
+  function fmt(n) { return Number(n).toLocaleString('zh-CN'); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function key(x, y, z) { return `${x},${y},${z}`; }
+  function findCubeAt(x,y,z,exclude=null){
+    const pos=key(x,y,z),index=state.positionMap.get(pos);
+    if(index!==undefined){const cube=state.cubes[index];if(cube&&cube!==exclude&&cube.x===x&&cube.y===y&&cube.z===z)return cube;}
+    return state.cubes.find(c=>c!==exclude&&c.x===x&&c.y===y&&c.z===z)||null;
+  }
+  function clamp(n, low, high) { return Math.max(low, Math.min(high, n)); }
+
+  function hslToRgb(h, s, l) {
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)];
+  }
+  function colorRGB(c) {
+    const hex=state.customColors.get(c)||(c<=palette.length?palette[c-1]:null);
+    if(hex)return [parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255];
+    return hslToRgb((c * 137.508 + 20) % 360, 0.46, 0.66);
+  }
+  function colorCSS(c) {
+    const rgb = colorRGB(c).map(v => Math.round(v * 255));
+    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+  const paletteLabels=['珊瑚红','天空蓝','薄荷绿','暖杏黄','雾紫色','玫瑰粉','湖水青','焦糖色','嫩芽绿','蓝灰','丁香紫','沙棕','鼠尾草','浅青','砖红'];
+  function renderColorPicker(){
+    const host=$('editColorPicker');if(!host)return;
+    const base=palette.map((hex,i)=>`<button type="button" class="color-dot" data-c="${i+1}" style="background:${hex}" title="${paletteLabels[i]} · 颜色 ${i+1}" aria-label="${paletteLabels[i]}"></button>`).join('');
+    const custom=[...state.customColors.entries()].map(([c,hex])=>`<button type="button" class="color-dot custom-dot" data-c="${c}" style="background:${hex}" title="自定义 ${hex} · 颜色 ${c}" aria-label="自定义颜色 ${hex}"></button>`).join('');
+    const selectedHex=state.customColors.get(state.editColor)||(palette[state.editColor-1]||'#78b991');
+    host.innerHTML=`${base}${custom}<label class="color-custom" title="自定义颜色"><input id="customColorInput" type="color" value="${selectedHex}" aria-label="选择自定义颜色"><span>+</span></label>`;
+    host.querySelectorAll('.color-dot').forEach(dot=>dot.classList.toggle('active',Number(dot.dataset.c)===state.editColor));
+  }
+  function selectCustomColor(hex){
+    hex=String(hex).toLowerCase();
+    let id=state.editColor>=51&&state.customColors.has(state.editColor)?state.editColor:
+      ([...state.customColors.entries()].find(([,value])=>value===hex)||[])[0];
+    if(id===undefined){while(state.customColors.has(state.nextCustomColor))state.nextCustomColor++;id=state.nextCustomColor++;}
+    if(id>1000){toast('自定义颜色数量已达到上限');return;}
+    const before=state.customColors.has(id)&&state.cubes.some(c=>c.c===id)?sceneSnapshot():null;
+    state.customColors.set(id,hex);state.editColor=id;
+    if(state.interactionMode==='add'&&state.preview)state.preview.c=id;
+    renderColorPicker();updateLegend();updateVisibility();
+    const selectedSwatch=$('selectionCard').querySelector('.selection-color');
+    if(selectedSwatch&&state.selected)selectedSwatch.style.background=colorCSS(state.selected.c);
+    recordHistory(before);toast(`已选择自定义颜色 ${hex}`);
+  }
+
+  // Integer scanner avoids splitting a potentially large CF output into millions of strings.
+  class Scanner {
+    constructor(text, label) { this.text = text; this.pos = 0; this.label = label; }
+    next(required = true) {
+      const s = this.text, len = s.length;
+      while (this.pos < len && /\s/.test(s[this.pos])) this.pos++;
+      if (this.pos >= len) {
+        if (!required) return null;
+        throw new Error(`${this.label}不完整，请检查数字数量。`);
+      }
+      let sign = 1;
+      if (s[this.pos] === '-' || s[this.pos] === '+') {
+        if (s[this.pos] === '-') sign = -1;
+        this.pos++;
+      }
+      const start = this.pos;
+      let value = 0;
+      while (this.pos < len) {
+        const c = s.charCodeAt(this.pos);
+        if (c < 48 || c > 57) break;
+        value = value * 10 + c - 48;
+        if (value > 1000000000) throw new Error(`${this.label}中存在过大的数字。`);
+        this.pos++;
+      }
+      if (this.pos === start || (this.pos < len && !/\s/.test(s[this.pos]))) {
+        throw new Error(`${this.label}只能包含由空格或换行分隔的整数。`);
+      }
+      return sign * value;
+    }
+    end() {
+      if (this.next(false) !== null) throw new Error(`${this.label}包含多余的数据，请检查数量。`);
+    }
+  }
+
+  function addCube(cubes, positions, x, y, z, c, origin, k = 50, allowNegativeXY = false) {
+    const validXY=allowNegativeXY?[x,y].every(v=>Number.isInteger(v)&&v>=-1000000&&v<=1000000):[x,y].every(v=>Number.isInteger(v)&&v>=1&&v<=1000000);
+    if (!validXY || !Number.isInteger(z) || z<1 || z>1000000) {
+      throw new Error(allowNegativeXY?'X、Y 坐标须在 -1,000,000 到 1,000,000 之间，Z 须为 1 到 1,000,000。':'方块坐标必须为 1 到 1,000,000 之间的整数。');
+    }
+    if (!Number.isInteger(c) || c < 1 || c > k) throw new Error(`颜色编号必须为 1 到 ${k} 之间的整数。`);
+    const pos = key(x, y, z);
+    if (positions.has(pos)) throw new Error(`坐标 (${x}, ${y}, ${z}) 重复，方块不能重叠。`);
+    positions.set(pos, cubes.length);
+    cubes.push({ x, y, z, c, origin });
+  }
+
+  function parseCF(input, output) {
+    const scan = new Scanner(input, '题目输入');
+    const n = scan.next(), m = scan.next(), k = scan.next();
+    if (!Number.isInteger(n) || !Number.isInteger(m) || !Number.isInteger(k) || n < 1 || n > 50 || m < 1 || m > 50 || k < 1 || k > 50) {
+      throw new Error('n、m、k 应为 1 到 50 之间的整数。');
+    }
+    const cubes = [], positions = new Map();
+    for (let x = 1; x <= n; x++) {
+      for (let y = 1; y <= m; y++) addCube(cubes, positions, x, y, 1, scan.next(), 'initial', k);
+    }
+    scan.end();
+    let noSolution = false, added = 0;
+    if (output.trim()) {
+      const ans = new Scanner(output, '构造输出');
+      const p = ans.next();
+      if (p === -1) {
+        noSolution = true;
+        ans.end();
+      } else {
+        if (!Number.isInteger(p) || p < 0 || p > 400000) throw new Error('新增方块数 p 必须在 0 到 400,000 之间。');
+        for (let i = 0; i < p; i++) {
+          addCube(cubes, positions, ans.next(), ans.next(), ans.next(), ans.next(), 'added', k);
+        }
+        ans.end();
+        added = p;
+      }
+    }
+    return { cubes, positions, initialCount: n * m, addedCount: added, noSolution, mode: 'cf' };
+  }
+
+  function parseCoordinates(text) {
+    if (!text.trim()) throw new Error('请先输入方块坐标。');
+    const firstLine = text.trimStart().split(/\r?\n/, 1)[0].trim();
+    const hasCount = /^[+-]?\d+$/.test(firstLine);
+    const scan = new Scanner(text, '坐标列表');
+    const cubes = [], positions = new Map();
+    let expected = null;
+    if (hasCount) {
+      expected = scan.next();
+      if (expected < 0 || expected > 400000) throw new Error('方块数量必须在 0 到 400,000 之间。');
+      for (let i = 0; i < expected; i++) addCube(cubes, positions, scan.next(), scan.next(), scan.next(), scan.next(), 'manual', 1000, true);
+      scan.end();
+    } else {
+      while (true) {
+        const x = scan.next(false);
+        if (x === null) break;
+        if (cubes.length >= 400000) throw new Error('坐标列表最多支持 400,000 个方块。');
+        addCube(cubes, positions, x, scan.next(), scan.next(), scan.next(), 'manual', 1000, true);
+      }
+    }
+    return { cubes, positions, initialCount: null, addedCount: null, noSolution: false, mode: 'coords' };
+  }
+
+  // Each BFS step crosses a face, never an edge or a corner.
+  function analyzeScene(parsed) {
+    const cubes = parsed.cubes, positions = parsed.positions, n = cubes.length;
+    const counts = new Map();
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    const layerSet = new Set();
+    for (const cube of cubes) {
+      counts.set(cube.c, (counts.get(cube.c) || 0) + 1);
+      minX = Math.min(minX, cube.x - 1); maxX = Math.max(maxX, cube.x);
+      minY = Math.min(minY, cube.z - 1); maxY = Math.max(maxY, cube.z);
+      minZ = Math.min(minZ, cube.y - 1); maxZ = Math.max(maxZ, cube.y);
+      layerSet.add(cube.z);
+    }
+    const components = new Map();
+    const visited = new Uint8Array(n);
+    const queue = new Uint32Array(n);
+    const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    for (let i = 0; i < n; i++) {
+      if (visited[i]) continue;
+      const color = cubes[i].c;
+      components.set(color, (components.get(color) || 0) + 1);
+      let head = 0, tail = 0;
+      queue[tail++] = i;
+      visited[i] = 1;
+      while (head < tail) {
+        const cube = cubes[queue[head++]];
+        for (let d = 0; d < 6; d++) {
+          const dir = dirs[d];
+          const index = positions.get(key(cube.x + dir[0], cube.y + dir[1], cube.z + dir[2]));
+          if (index !== undefined && !visited[index] && cubes[index].c === color) {
+            visited[index] = 1;
+            queue[tail++] = index;
+          }
+        }
+      }
+    }
+    const groups = [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([color, count]) => ({ color, count, components: components.get(color) || 0 }));
+    const bounds = n ? { minX, minY, minZ, maxX, maxY, maxZ } : { minX: 0, minY: 0, minZ: 0, maxX: 1, maxY: 1, maxZ: 1 };
+    return { groups, layers: [...layerSet].sort((a, b) => a - b), bounds };
+  }
+
+  // Minimal column-major matrix helpers. World X/Y/Z correspond to problem x/z/y.
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const normalize = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  function basis() {
+    const c = state.camera, ce = Math.cos(c.elevation);
+    const back = [Math.sin(c.azimuth)*ce, Math.sin(c.elevation), Math.cos(c.azimuth)*ce];
+    const right = normalize(cross([0, 1, 0], back));
+    const up = cross(back, right);
+    return { back, right, up, forward: [-back[0], -back[1], -back[2]] };
+  }
+  function multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) {
+      out[col*4+row] = a[row]*b[col*4] + a[4+row]*b[col*4+1] + a[8+row]*b[col*4+2] + a[12+row]*b[col*4+3];
+    }
+    return out;
+  }
+  function viewMatrix(eye, b) {
+    const { right:r, up:u, back:v } = b;
+    return new Float32Array([r[0],u[0],v[0],0, r[1],u[1],v[1],0, r[2],u[2],v[2],0, -dot(r,eye),-dot(u,eye),-dot(v,eye),1]);
+  }
+  function orthoMatrix(l, r, b, t, n, f) {
+    return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);
+  }
+  function perspectiveMatrix(fov, aspect, n, f) {
+    const q = 1 / Math.tan(fov / 2);
+    return new Float32Array([q/aspect,0,0,0, 0,q,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]);
+  }
+  function cameraFrame(width, height) {
+    const c = state.camera, b = basis(), aspect = width / Math.max(1, height);
+    const fov = Math.PI / 4.5;
+    const distance = c.projection === 'ortho' ? Math.max(c.extent * 5, 10) : Math.max(c.halfHeight / Math.tan(fov/2), 0.05);
+    const eye = c.target.map((v, i) => v + b.back[i] * distance);
+    const far = Math.max(100, distance + c.extent * 15);
+    const near = c.projection === 'ortho' ? 0.01 : Math.max(0.01, distance - c.extent * 2.5);
+    const projection = c.projection === 'ortho'
+      ? orthoMatrix(-c.halfHeight*aspect, c.halfHeight*aspect, -c.halfHeight, c.halfHeight, near, far)
+      : perspectiveMatrix(fov, aspect, near, far);
+    return { ...b, eye, aspect, fov, distance, matrix: multiply(projection, viewMatrix(eye, b)) };
+  }
+  function fitCamera(resetAngles = false) {
+    if (resetAngles) { state.camera.azimuth = 2.34; state.camera.elevation = 0.60; }
+    const box = state.bounds;
+    if (!box) return;
+    const camera = state.camera;
+    camera.target = [(box.minX+box.maxX)/2, (box.minY+box.maxY)/2, (box.minZ+box.maxZ)/2];
+    camera.extent = Math.max(box.maxX-box.minX, box.maxY-box.minY, box.maxZ-box.minZ, 1);
+    const { right, up } = basis();
+    let minH = Infinity, maxH = -Infinity, minV = Infinity, maxV = -Infinity;
+    for (const x of [box.minX, box.maxX]) for (const y of [box.minY, box.maxY]) for (const z of [box.minZ, box.maxZ]) {
+      const p = [x-camera.target[0], y-camera.target[1], z-camera.target[2]];
+      const h = dot(right, p), v = dot(up, p);
+      minH = Math.min(minH, h); maxH = Math.max(maxH, h); minV = Math.min(minV, v); maxV = Math.max(maxV, v);
+    }
+    const rect = $('stage').getBoundingClientRect();
+    const aspect = (rect.width || 700) / (rect.height || 600);
+    camera.fitHalfHeight = Math.max((maxV-minV)/(2*0.70), (maxH-minH)/(2*aspect*0.72), 1.1);
+    camera.halfHeight = camera.fitHalfHeight;
+    updateZoom();
+    requestRender();
+  }
+
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source); gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'Shader compilation failed');
+    return shader;
+  }
+  function makeProgram(gl, vs, fs) {
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vs));
+    gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Shader linking failed');
+    return program;
+  }
+
+  const cubeVS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPosition;
+    layout(location=1) in vec3 aNormal;
+    layout(location=2) in vec2 aUV;
+    layout(location=3) in vec3 aOffset;
+    layout(location=4) in vec3 aColor;
+    layout(location=5) in float aOpacity;
+    uniform mat4 uViewProj;
+    uniform vec3 uSelected;
+    out vec3 vNormal;
+    out vec3 vColor;
+    out vec2 vUV;
+    out float vOpacity;
+    flat out float vSelected;
+    void main(){
+      gl_Position = uViewProj * vec4(aPosition + aOffset, 1.0);
+      vNormal = aNormal; vColor = aColor; vUV = aUV; vOpacity = aOpacity;
+      vSelected = all(lessThan(abs(aOffset-uSelected), vec3(0.1))) ? 1.0 : 0.0;
+    }`;
+  const cubeFS = `#version 300 es
+    precision highp float;
+    in vec3 vNormal; in vec3 vColor; in vec2 vUV; in float vOpacity;
+    flat in float vSelected;
+    uniform bool uEdges;
+    out vec4 outColor;
+    void main(){
+      float illumination = 0.70 + 0.29 * max(dot(normalize(vNormal), normalize(vec3(0.6,1.35,0.85))), 0.0);
+      vec3 body = vColor * illumination + vec3(0.015);
+      if(vNormal.y > 0.5) body = mix(body, vec3(1.0), 0.055);
+      body += (vUV.y - 0.5) * 0.025;
+      body = mix(body, vec3(1.0), vSelected * 0.12);
+      float d = min(min(vUV.x, 1.0-vUV.x), min(vUV.y, 1.0-vUV.y));
+      float edge = 1.0-smoothstep(0.009, 0.009+max(fwidth(d)*1.25,0.002), d);
+      vec3 outline = vSelected > 0.5 ? vec3(0.98,0.94,0.68) : body * 0.55;
+      float strength = vSelected > 0.5 ? 0.94 : (uEdges ? 0.63 : 0.0);
+      outColor = vec4(mix(body, outline, edge * strength), vOpacity);
+    }`;
+  const planeVS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec2 aPosition;
+    uniform mat4 uViewProj;
+    uniform vec2 uCenter;
+    uniform vec2 uSize;
+    uniform float uY;
+    out vec2 vWorld;
+    out vec2 vUV;
+    void main(){
+      vWorld = uCenter + aPosition * uSize;
+      vUV = aPosition;
+      gl_Position = uViewProj * vec4(vWorld.x,uY,vWorld.y,1.0);
+    }`;
+  const gridFS = `#version 300 es
+    precision highp float;
+    in vec2 vWorld; in vec2 vUV;
+    uniform float uSpacing;
+    out vec4 outColor;
+    void main(){
+      vec2 c = vWorld / uSpacing;
+      vec2 fw = max(fwidth(c), vec2(0.00001));
+      vec2 line = abs(fract(c-0.5)-0.5) / fw;
+      float grid = 1.0-min(min(line.x,line.y),1.0);
+      float fade = 1.0-smoothstep(0.40, 1.0, length(vUV));
+      outColor = vec4(0.48,0.60,0.51, grid*fade*0.31);
+    }`;
+  const shadowFS = `#version 300 es
+    precision highp float;
+    in vec2 vWorld; in vec2 vUV;
+    out vec4 outColor;
+    void main(){
+      float d = length(vUV);
+      float shadow = (1.0-smoothstep(0.14,1.0,d))*0.17;
+      outColor = vec4(0.28,0.39,0.31,shadow);
+    }`;
+
+  function cubeGeometry() {
+    const h = .5;
+    const faces = [
+      { n:[1,0,0], p:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]] },
+      { n:[-1,0,0],p:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]] },
+      { n:[0,1,0], p:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]] },
+      { n:[0,-1,0],p:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]] },
+      { n:[0,0,1], p:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]] },
+      { n:[0,0,-1],p:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]] }
+    ];
+    const uv = [[0,0],[1,0],[1,1],[0,1]], vertices = [];
+    for (const face of faces) for (const index of [0,1,2,0,2,3]) vertices.push(...face.p[index], ...face.n, ...uv[index]);
+    return new Float32Array(vertices);
+  }
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.gl = null; this.ctx = null; this.instanceCount = 0; this.opaqueCount=0;
+      try {
+        const gl = canvas.getContext('webgl2', { alpha:true, antialias:true, preserveDrawingBuffer:true, premultipliedAlpha:true });
+        if (!gl) throw new Error('WebGL 2 unavailable');
+        this.gl = gl;
+        this.initGL();
+      } catch (error) {
+        console.warn('WebGL renderer unavailable; using canvas fallback.', error);
+        if (this.gl) {
+          const replacement = canvas.cloneNode(false);
+          canvas.parentNode.replaceChild(replacement, canvas);
+          this.canvas = replacement;
+        }
+        this.gl = null;
+        this.ctx = this.canvas.getContext('2d', { alpha:true });
+      }
+    }
+    initGL() {
+      const gl = this.gl;
+      this.cubeProgram = makeProgram(gl, cubeVS, cubeFS);
+      this.gridProgram = makeProgram(gl, planeVS, gridFS);
+      this.shadowProgram = makeProgram(gl, planeVS, shadowFS);
+      this.cubeVAO = gl.createVertexArray(); gl.bindVertexArray(this.cubeVAO);
+      const cubeBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf); gl.bufferData(gl.ARRAY_BUFFER, cubeGeometry(), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+      this.instanceBuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,3,gl.FLOAT,false,28,0); gl.vertexAttribDivisor(3,1);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,3,gl.FLOAT,false,28,12); gl.vertexAttribDivisor(4,1);
+      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5,1,gl.FLOAT,false,28,24); gl.vertexAttribDivisor(5,1);
+      this.planeVAO = gl.createVertexArray(); gl.bindVertexArray(this.planeVAO);
+      const plane = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,plane);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]),gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
+      gl.bindVertexArray(null);
+    }
+    setInstances() {
+      const opaque=state.visibleIndices.filter(i=>!state.hiddenColors.has(state.cubes[i].c));
+      const translucent=state.visibleIndices.filter(i=>state.hiddenColors.has(state.cubes[i].c));
+      this.opaqueCount=opaque.length;this.instanceCount=opaque.length+translucent.length;
+      if (!this.gl) return;
+      const data = new Float32Array(this.instanceCount * 7);
+      let p = 0;
+      for (const i of [...opaque,...translucent]) {
+        const cube = state.cubes[i], rgb = colorRGB(cube.c);
+        data[p++] = cube.x-.5; data[p++] = cube.z-.5; data[p++] = cube.y-.5;
+        data[p++] = rgb[0]; data[p++] = rgb[1]; data[p++] = rgb[2];
+        data[p++] = state.hiddenColors.has(cube.c) ? .14 : 1;
+      }
+      const gl = this.gl;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    }
+    resize(width, height) {
+      if (this.canvas.width !== width) this.canvas.width = width;
+      if (this.canvas.height !== height) this.canvas.height = height;
+    }
+    draw(width, height, showGrid = state.grid) {
+      if (this.gl) this.drawGL(width, height, showGrid);
+      else this.drawFallback(width, height, showGrid);
+    }
+    drawGL(width, height, showGrid) {
+      const gl = this.gl;
+      if (gl.isContextLost()) return;
+      const frame = cameraFrame(width, height), box = state.bounds;
+      gl.viewport(0,0,width,height);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(this.planeVAO);
+      const center = [(box.minX+box.maxX)/2, (box.minZ+box.maxZ)/2];
+      const radius = Math.max(10, (box.maxX-box.minX)*1.9, (box.maxZ-box.minZ)*1.9);
+      if (showGrid) {
+        const p = this.gridProgram;
+        gl.useProgram(p);
+        gl.uniformMatrix4fv(gl.getUniformLocation(p,'uViewProj'),false,frame.matrix);
+        gl.uniform2f(gl.getUniformLocation(p,'uCenter'),center[0],center[1]);
+        gl.uniform2f(gl.getUniformLocation(p,'uSize'),radius,radius);
+        gl.uniform1f(gl.getUniformLocation(p,'uY'),box.minY - 0.035);
+        const spacing = Math.max(1, Math.pow(10,Math.floor(Math.log10(Math.max(state.camera.extent/12,1)))));
+        gl.uniform1f(gl.getUniformLocation(p,'uSpacing'),spacing);
+        gl.drawArrays(gl.TRIANGLES,0,6);
+      }
+      if (state.visibleIndices.length) {
+        const p = this.shadowProgram;
+        gl.useProgram(p);
+        gl.uniformMatrix4fv(gl.getUniformLocation(p,'uViewProj'),false,frame.matrix);
+        gl.uniform2f(gl.getUniformLocation(p,'uCenter'),center[0],center[1]);
+        gl.uniform2f(gl.getUniformLocation(p,'uSize'),Math.max((box.maxX-box.minX)/2+1.4,1.8),Math.max((box.maxZ-box.minZ)/2+1.4,1.8));
+        gl.uniform1f(gl.getUniformLocation(p,'uY'),box.minY - 0.025);
+        gl.drawArrays(gl.TRIANGLES,0,6);
+      }
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      gl.useProgram(this.cubeProgram); gl.bindVertexArray(this.cubeVAO);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.cubeProgram,'uViewProj'),false,frame.matrix);
+      gl.uniform1i(gl.getUniformLocation(this.cubeProgram,'uEdges'),state.edges ? 1 : 0);
+      const selected = state.selected;
+      gl.uniform3f(gl.getUniformLocation(this.cubeProgram,'uSelected'), selected ? selected.x-.5 : -1e8, selected ? selected.z-.5 : -1e8, selected ? selected.y-.5 : -1e8);
+      gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      if(this.opaqueCount)gl.drawArraysInstanced(gl.TRIANGLES,0,36,this.opaqueCount);
+      const translucentCount=this.instanceCount-this.opaqueCount;
+      if(translucentCount){
+        gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);
+        const offset=this.opaqueCount*28;
+        gl.vertexAttribPointer(3,3,gl.FLOAT,false,28,offset);
+        gl.vertexAttribPointer(4,3,gl.FLOAT,false,28,offset+12);
+        gl.vertexAttribPointer(5,1,gl.FLOAT,false,28,offset+24);
+        gl.drawArraysInstanced(gl.TRIANGLES,0,36,translucentCount);
+        gl.vertexAttribPointer(3,3,gl.FLOAT,false,28,0);
+        gl.vertexAttribPointer(4,3,gl.FLOAT,false,28,12);
+        gl.vertexAttribPointer(5,1,gl.FLOAT,false,28,24);
+      }
+      gl.depthMask(true);gl.disable(gl.BLEND);
+      gl.bindVertexArray(null);
+    }
+    drawFallback(width, height, showGrid) {
+      const ctx = this.ctx, frame = cameraFrame(width,height), box = state.bounds;
+      ctx.clearRect(0,0,width,height);
+      const project = p => {
+        const v = [p[0]-frame.eye[0],p[1]-frame.eye[1],p[2]-frame.eye[2]];
+        const vx = dot(v,frame.right), vy = dot(v,frame.up), vz = dot(v,frame.forward);
+        if (state.camera.projection === 'perspective' && vz <= 0.01) return null;
+        const sy = state.camera.projection === 'ortho' ? state.camera.halfHeight : vz*Math.tan(frame.fov/2);
+        return [width/2 + vx/sy*height/2, height/2-vy/sy*height/2, vz];
+      };
+      if (showGrid) {
+        const cx=(box.minX+box.maxX)/2, cz=(box.minZ+box.maxZ)/2;
+        const radius=Math.max(10,(box.maxX-box.minX)*1.9,(box.maxZ-box.minZ)*1.9);
+        const spacing=Math.max(1,Math.pow(10,Math.floor(Math.log10(Math.max(state.camera.extent/12,1)))));
+        ctx.strokeStyle='rgba(115,149,122,.16)'; ctx.lineWidth=Math.max(1,width/1200);
+        const startX=Math.floor((cx-radius)/spacing)*spacing, endX=cx+radius;
+        const startZ=Math.floor((cz-radius)/spacing)*spacing, endZ=cz+radius;
+        const line = (a,b) => { const pa=project(a), pb=project(b); if(pa&&pb){ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();} };
+        for(let x=startX;x<=endX;x+=spacing) line([x,box.minY-.03,cz-radius],[x,box.minY-.03,cz+radius]);
+        for(let z=startZ;z<=endZ;z+=spacing) line([cx-radius,box.minY-.03,z],[cx+radius,box.minY-.03,z]);
+      }
+      const dirs = [
+        {n:[1,0,0],d:[1,0,0],v:[[1,0,0],[1,0,1],[1,1,1],[1,1,0]]},
+        {n:[-1,0,0],d:[-1,0,0],v:[[0,0,1],[0,0,0],[0,1,0],[0,1,1]]},
+        {n:[0,1,0],d:[0,0,1],v:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]},
+        {n:[0,-1,0],d:[0,0,-1],v:[[0,0,1],[1,0,1],[1,0,0],[0,0,0]]},
+        {n:[0,0,1],d:[0,1,0],v:[[1,0,1],[0,0,1],[0,1,1],[1,1,1]]},
+        {n:[0,0,-1],d:[0,-1,0],v:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]]}
+      ];
+      const faces=[];
+      // A conservative limit is only used if the device has no WebGL 2 support.
+      const limit=Math.min(state.visibleIndices.length,20000);
+      const layer=state.layerIndex ? state.layers[state.layerIndex-1] : null;
+      for(let ii=0;ii<limit;ii++){
+        const cube=state.cubes[state.visibleIndices[ii]], origin=[cube.x-1,cube.z-1,cube.y-1];
+        for(const face of dirs){
+          if(dot(face.n,frame.back)<=0)continue;
+          const other=state.positionMap.get(key(cube.x+face.d[0],cube.y+face.d[1],cube.z+face.d[2]));
+          if(other!==undefined){const oc=state.cubes[other];if(!state.hiddenColors.has(oc.c)&&(layer===null||oc.z===layer))continue;}
+          const points=face.v.map(v=>project([origin[0]+v[0],origin[1]+v[1],origin[2]+v[2]]));
+          if(points.some(p=>!p))continue;
+          const depth=points.reduce((sum,p)=>sum+p[2],0)/4;
+          const light=.70+.29*Math.max(0,dot(face.n,normalize([.6,1.35,.85])));
+          const rgb=colorRGB(cube.c).map(v=>Math.round(clamp(v*light+.025,0,1)*255));
+          faces.push({points,depth,rgb,cube,opacity:state.hiddenColors.has(cube.c)?.14:1});
+        }
+      }
+      faces.sort((a,b)=>b.depth-a.depth);
+      for(const face of faces){
+        ctx.globalAlpha=face.opacity;
+        ctx.beginPath();face.points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+        ctx.fillStyle=`rgb(${face.rgb.join(',')})`;ctx.fill();
+        if(state.edges||face.cube===state.selected){ctx.strokeStyle=face.cube===state.selected?'#f8edab':`rgba(49,76,56,.42)`;ctx.lineWidth=Math.max(1,width/1100);ctx.stroke();}
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+
+  let renderer = new Renderer($('sceneCanvas'));
+  let renderQueued = false;
+  function requestRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+      renderQueued = false;
+      if (!state.bounds) return;
+      const canvas = renderer.canvas;
+      renderer.draw(canvas.width, canvas.height);
+      drawHUD();
+    });
+  }
+  function resizeScene() {
+    const rect = $('stage').getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1,Math.round(rect.width*dpr)), height = Math.max(1,Math.round(rect.height*dpr));
+    renderer.resize(width,height);
+    const hud = $('hudCanvas');
+    if (hud.width !== width) hud.width = width;
+    if (hud.height !== height) hud.height = height;
+    requestRender();
+  }
+  function drawAxisGizmo(ctx, cssWidth, cssHeight, scale) {
+    ctx.save(); ctx.scale(scale,scale);
+    const ox=cssWidth-52, oy=cssHeight-64, b=basis();
+    const axes=[
+      {label:'X',vec:[1,0,0],color:'#dc917b'},
+      {label:'Y',vec:[0,0,1],color:'#84aace'},
+      {label:'Z',vec:[0,1,0],color:'#75ac83'}
+    ].sort((a,c)=>dot(a.vec,b.back)-dot(c.vec,b.back));
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(const axis of axes){
+      const x=ox+dot(axis.vec,b.right)*27, y=oy-dot(axis.vec,b.up)*27;
+      ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x,y);ctx.strokeStyle=axis.color;ctx.lineWidth=1.6;ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle=axis.color;ctx.fill();
+      const vx=x-ox,vy=y-oy,len=Math.hypot(vx,vy)||1;
+      ctx.fillStyle=axis.color;ctx.font='600 9px ui-monospace, monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(axis.label,x+vx/len*8,y+vy/len*8);
+    }
+    ctx.beginPath();ctx.arc(ox,oy,2.4,0,Math.PI*2);ctx.fillStyle='#a7b9a9';ctx.fill();ctx.restore();
+  }
+  function drawHUD() {
+    const hud = $('hudCanvas'), ctx = hud.getContext('2d');
+    const rect = $('stage').getBoundingClientRect();
+    ctx.clearRect(0,0,hud.width,hud.height);
+    const scale=hud.width/rect.width;
+    drawAxisGizmo(ctx,rect.width,rect.height,scale);
+    if(state.preview)drawPreviewCube(ctx,rect.width,rect.height,scale,state.preview);
+  }
+  function drawPreviewCube(ctx,width,height,scale,preview){
+    const frame=cameraFrame(width,height), origin=[preview.x-1,preview.z-1,preview.y-1];
+    const vertices=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+    const faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]];
+    const project=p=>{
+      const v=[p[0]-frame.eye[0],p[1]-frame.eye[1],p[2]-frame.eye[2]];
+      const vx=dot(v,frame.right),vy=dot(v,frame.up),vz=dot(v,frame.forward);
+      if(state.camera.projection==='perspective'&&vz<=.01)return null;
+      const sy=state.camera.projection==='ortho'?state.camera.halfHeight:vz*Math.tan(frame.fov/2);
+      return [width/2+vx/sy*height/2,height/2-vy/sy*height/2,vz];
+    };
+    const projected=vertices.map(v=>project([origin[0]+v[0],origin[1]+v[1],origin[2]+v[2]]));
+    if(projected.some(p=>!p))return;
+    const ordered=faces.map(face=>({points:face.map(i=>projected[i]),depth:face.reduce((a,i)=>a+projected[i][2],0)/4})).sort((a,b)=>b.depth-a.depth);
+    const moving=preview.kind==='move';
+    const color=colorCSS(preview.c), edge=!preview.valid?'#d5685c':moving?'#77858a':'#3e9d62';
+    ctx.save();ctx.scale(scale,scale);ctx.lineWidth=1.6;ctx.setLineDash([5,3]);
+    for(const face of ordered){
+      ctx.beginPath();face.points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+      ctx.fillStyle=!preview.valid?'rgba(213,104,92,.18)':moving?'rgba(125,137,143,.19)':color.replace('rgb(','rgba(').replace(')',',0.23)');
+      ctx.strokeStyle=edge;ctx.fill();ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function updateZoom() {
+    $('zoomValue').textContent = `${Math.round(state.camera.fitHalfHeight / state.camera.halfHeight * 100)}%`;
+  }
+  function changeZoom(factor) {
+    const c = state.camera;
+    c.halfHeight = clamp(c.halfHeight*factor, c.fitHalfHeight/20, c.fitHalfHeight*25);
+    updateZoom(); requestRender();
+  }
+  function updateLegend() {
+    const list = $('legendList');
+    list.innerHTML = state.groups.map(group => {
+      const hidden = state.hiddenColors.has(group.color);
+      const description = group.components === 1 ? '已连通' : `${fmt(group.components)} 个连通块`;
+      const name = state.customColors.get(group.color)?`自定义 ${state.customColors.get(group.color)}`:(colorNames[group.color-1]||'自定义色');
+      return `<button type="button" class="legend-row${hidden?' is-hidden':''}" data-color="${group.color}" aria-pressed="${!hidden}" aria-label="${hidden?'恢复不透明':'设为半透明'}颜色 ${group.color}"><span class="legend-swatch" style="background:${colorCSS(group.color)}"></span><span class="legend-text"><span class="legend-name">颜色 ${pad(group.color)} <small>${name} · ${description}</small></span><span class="legend-count">${fmt(group.count)}</span></span><svg class="icon legend-eye"><use href="#${hidden?'i-eye-off':'i-eye'}"/></svg></button>`;
+    }).join('');
+    const good = state.groups.filter(g=>g.components===1).length, total = state.groups.length;
+    const card=$('connectivityCard'), warning=good!==total || total===0;
+    card.classList.toggle('warning',warning);
+    card.querySelector('use').setAttribute('href',warning?'#i-alert':'#i-check');
+    $('connectTitle').textContent = !total ? '暂无可检查的方块' : warning ? `${total-good} 个颜色组尚未连通` : '所有颜色均已连通';
+    $('connectDescription').textContent = total ? `${good} / ${total} 个颜色组通过检查` : '添加方块后自动检查';
+    $('colorGroupCount').textContent = `${fmt(total)} 组`;
+  }
+  function updateSelection() {
+    const el=$('selectionCard'), cube=state.selected;
+    el.classList.toggle('selected',!!cube);
+    if(!cube){
+      const hint=state.interactionMode==='add'?'移动指针显示透明预选框':state.interactionMode==='move'?'选中后灰框跟随鼠标；点击目标移动，点原方块或按 Esc 取消':'当前仅移动视角，不会选中方块';
+      el.innerHTML=`<div class="selection-icon"><svg class="icon"><use href="#i-cursor"/></svg></div><div><strong>${state.interactionMode==='add'?'添加方块':state.interactionMode==='move'?'移动 / 删除':'仅移动视角'}</strong><p>${hint}</p></div>`;
+      if($('editFormTitle')){
+        $('editFormTitle').textContent=state.interactionMode==='add'?'添加方块':'方块坐标';$('saveCubeBtn').textContent='添加方块';$('deleteCubeBtn').disabled=true;
+        const first=state.cubes[0], y=first?.y||1, z=first?.z||1;
+        let x=state.cubes.reduce((m,c)=>Math.max(m,c.x),0)+1;
+        if(x>100 || state.positionMap.has(key(x,y,z))){x=1;while(x<=100&&state.positionMap.has(key(x,y,z)))x++;}
+        $('editX').value=Math.min(x,100);$('editY').value=y;$('editZ').value=z;
+      }
+    } else {
+      const origin=cube.origin==='initial'?'初始方块':cube.origin==='added'?'新增方块':'坐标列表';
+      el.innerHTML=`<span class="selection-color" style="background:${colorCSS(cube.c)}"></span><div class="selection-info"><strong>(${fmt(cube.x)}, ${fmt(cube.y)}, ${fmt(cube.z)})</strong><p>颜色 ${pad(cube.c)} · ${origin}</p></div>${state.interactionMode==='move'?'<button type="button" class="selection-delete" aria-label="删除选中方块" title="删除选中方块">删除</button>':''}`;
+      if($('editFormTitle')){
+        $('editFormTitle').textContent=`选中方块 · 颜色 ${pad(cube.c)}`;$('saveCubeBtn').textContent='保存修改';$('deleteCubeBtn').disabled=state.interactionMode!=='move';
+        $('editX').value=cube.x;$('editY').value=cube.y;$('editZ').value=cube.z;editColorSelect(cube.c);
+      }
+    }
+  }
+  function updateVisibility() {
+    const layer=state.layerIndex ? state.layers[state.layerIndex-1] : null;
+    state.visibleIndices=[];
+    for(let i=0;i<state.cubes.length;i++){
+      const cube=state.cubes[i];
+      if(layer===null || cube.z===layer) state.visibleIndices.push(i);
+    }
+    if(state.selected && layer!==null && state.selected.z!==layer) { state.selected=null;updateSelection(); }
+    renderer.setInstances();
+    const count=state.visibleIndices.length;
+    $('stageCount').textContent=fmt(count);
+    const translucentCount=state.visibleIndices.reduce((n,i)=>n+(state.hiddenColors.has(state.cubes[i].c)?1:0),0);
+    $('visibleStatus').textContent=`${fmt(count)} / ${fmt(state.cubes.length)} 方块显示${translucentCount?` · ${fmt(translucentCount)} 个半透明`:''}`;
+    $('canvasPlaceholder').hidden=count!==0;
+    if (!renderer.gl && count>20000) $('visibleStatus').textContent=`兼容模式：预览前 20,000 / ${fmt(count)} 个`;
+    $('stageLayerLabel').textContent=layer===null?'ALL LAYERS':`LAYER Z = ${fmt(layer)}`;
+    requestRender();
+  }
+  function updateLayerUI() {
+    const range=$('layerRange');
+    range.max=String(state.layers.length);range.value=String(state.layerIndex);range.disabled=!state.layers.length;
+    const layer=state.layerIndex?state.layers[state.layerIndex-1]:null;
+    $('layerValue').textContent=layer===null?'全部图层':`第 ${fmt(layer)} 层`;
+    if(!state.layers.length) $('layerCountLabel').textContent='暂无图层';
+    else if(state.layers.length===1) $('layerCountLabel').textContent=`Z = ${fmt(state.layers[0])}`;
+    else $('layerCountLabel').textContent=`Z = ${fmt(state.layers[0])}–${fmt(state.layers[state.layers.length-1])}`;
+    const percentage=state.layers.length?state.layerIndex/state.layers.length*100:0;
+    range.style.background=`linear-gradient(to right, #83bc92 0%, #83bc92 ${percentage}%, #e6eee4 ${percentage}%, #e6eee4 100%)`;
+  }
+  function applyParsed(parsed, fit=true) {
+    const analysis=analyzeScene(parsed);
+    Object.assign(state, { cubes:parsed.cubes,positionMap:parsed.positions,initialCount:parsed.initialCount,
+      addedCount:parsed.addedCount,noSolution:parsed.noSolution,groups:analysis.groups,layers:analysis.layers,bounds:analysis.bounds,
+      hiddenColors:new Set(),layerIndex:0,selected:null });
+    $('totalStat').textContent=fmt(state.cubes.length);
+    $('colorStat').textContent=pad(state.groups.length);
+    $('initialStat').textContent=state.initialCount===null?'—':fmt(state.initialCount);
+    $('addedStat').textContent=state.addedCount===null?'—':fmt(state.addedCount);
+    $('heightStat').textContent=state.layers.length?fmt(state.layers[state.layers.length-1]):'—';
+    $('renderStatus').textContent=state.noSolution?'输出为 -1，仅显示初始方块':'渲染就绪';
+    $('inputError').hidden=true;
+    updateLegend(); updateLayerUI(); updateSelection(); updateVisibility();
+    if(fit)fitCamera(true);
+  }
+  function parseCurrent() {
+    return state.mode==='cf'?parseCF($('problemInput').value,$('solutionInput').value):parseCoordinates($('coordsInput').value);
+  }
+  function beginRender() {
+    const button=$('renderButton');
+    if(button.disabled)return;
+    button.disabled=true;
+    button.querySelector('span').textContent='正在渲染';
+    $('inputError').hidden=true;
+    requestAnimationFrame(()=>setTimeout(()=>{
+      try {
+        const parsed=parseCurrent();
+        resetHistory();state.preview=null;
+        applyParsed(parsed,true);
+        if(parsed.noSolution)toast('输出为 -1，已显示题目中的初始方块');
+        else toast(`场景已更新 · ${fmt(parsed.cubes.length)} 个方块`);
+      } catch(error) {
+        $('inputError').textContent=error.message || '数据格式有误，请检查输入。';
+        $('inputError').hidden=false;
+        toast('无法渲染，请检查左侧数据');
+      } finally {
+        button.disabled=false;
+        button.querySelector('span').textContent='渲染场景';
+      }
+    },20));
+  }
+  function loadExample(number, announce=false) {
+    const example=examples[number]||examples[1];
+    $('problemInput').value=example.input;
+    $('solutionInput').value=example.output;
+    const parsed=parseCF(example.input,example.output);
+    $('coordsInput').value=`${parsed.cubes.length}\n`+parsed.cubes.map(c=>`${c.x} ${c.y} ${c.z} ${c.c}`).join('\n');
+    $('detailsCount').textContent=pad(number);
+    resetHistory();state.preview=null;
+    applyParsed(state.mode==='cf'?parsed:parseCoordinates($('coordsInput').value),true);
+    if(announce)toast(`已载入官方示例 ${pad(number)}`);
+  }
+  function setMode(mode) {
+    state.mode=mode;
+    $('cfFields').hidden=mode!=='cf'; $('coordsFields').hidden=mode!=='coords';
+    $('cfTab').classList.toggle('active',mode==='cf');$('coordsTab').classList.toggle('active',mode==='coords');
+    $('cfTab').setAttribute('aria-selected',String(mode==='cf'));$('coordsTab').setAttribute('aria-selected',String(mode==='coords'));
+  }
+
+  // Convert a screen point into a world-space ray for both picking and cube dragging.
+  function screenRay(clientX,clientY) {
+    const rect=renderer.canvas.getBoundingClientRect();
+    const nx=(clientX-rect.left)/rect.width*2-1, ny=1-(clientY-rect.top)/rect.height*2;
+    const frame=cameraFrame(rect.width,rect.height), c=state.camera;
+    let origin, direction;
+    if(c.projection==='ortho'){
+      origin=frame.eye.map((v,i)=>v+frame.right[i]*nx*c.halfHeight*frame.aspect+frame.up[i]*ny*c.halfHeight);
+      direction=frame.forward;
+    } else {
+      origin=frame.eye;
+      const t=Math.tan(frame.fov/2);
+      direction=normalize(frame.forward.map((v,i)=>v+frame.right[i]*nx*t*frame.aspect+frame.up[i]*ny*t));
+    }
+    return {origin,direction};
+  }
+  function pickCube(clientX,clientY) {
+    const {origin,direction}=screenRay(clientX,clientY);
+    const inv=direction.map(v=>Math.abs(v)<1e-12?1e15:1/v);
+    let nearest=Infinity, selected=null;
+    for(const i of state.visibleIndices){
+      const cube=state.cubes[i];
+      let tmin=-Infinity,tmax=Infinity;
+      const mins=[cube.x-1,cube.z-1,cube.y-1];
+      for(let axis=0;axis<3;axis++){
+        let a=(mins[axis]-origin[axis])*inv[axis], b=(mins[axis]+1-origin[axis])*inv[axis];
+        if(a>b){const tmp=a;a=b;b=tmp;}
+        tmin=Math.max(tmin,a);tmax=Math.min(tmax,b);
+        if(tmin>tmax)break;
+      }
+      if(tmax>=Math.max(0,tmin) && tmin<nearest){nearest=tmin;selected=cube;}
+    }
+    state.selected=selected;updateSelection();requestRender();return selected;
+  }
+  function groundPointOnScreen(clientX,clientY,worldHeight) {
+    const {origin,direction}=screenRay(clientX,clientY);
+    // World Y is the vertical axis; cube.z is its vertical layer coordinate.
+    if(Math.abs(direction[1])<1e-5)return null;
+    const t=(worldHeight-origin[1])/direction[1];
+    if(t<0)return null;
+    return [origin[0]+direction[0]*t,origin[2]+direction[2]*t];
+  }
+  function moveCubeToPointer(drag,clientX,clientY) {
+    const cube=drag.cube, point=groundPointOnScreen(clientX,clientY,cube.z-.5);
+    if(!point||!drag.startPoint)return;
+    const x=clamp(drag.startXCoord+Math.round(point[0]-drag.startPoint[0]),Math.max(-100,drag.startXCoord-3),Math.min(100,drag.startXCoord+3));
+    const y=clamp(drag.startYCoord+Math.round(point[1]-drag.startPoint[1]),Math.max(-100,drag.startYCoord-3),Math.min(100,drag.startYCoord+3));
+    if(x===cube.x&&y===cube.y)return;
+    if(findCubeAt(x,y,cube.z,cube)){
+      state.preview={x,y,z:cube.z,c:cube.c,kind:'move',valid:false};requestRender();return;
+    }
+    const keepLayer=state.layerIndex?state.layers[state.layerIndex-1]:null;
+    const keepHidden=new Set(state.hiddenColors);
+    cube.x=x;cube.y=y;cube.origin='manual';
+    applyParsed(currentManualParsed(state.cubes),false);
+    state.hiddenColors=keepHidden;
+    state.layerIndex=keepLayer===null?0:Math.max(0,state.layers.indexOf(keepLayer)+1);
+    state.selected=cube;
+    updateLegend();updateLayerUI();updateVisibility();updateSelection();
+    drag.movedCube=true;
+  }
+  function installPointerHandlers() {
+    const canvas=renderer.canvas;
+    let drag=null;
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    canvas.addEventListener('pointermove',e=>{
+      if(drag)return;
+      if(state.interactionMode==='add')updatePreviewFromPointer(e.clientX,e.clientY);
+      else if(state.interactionMode==='move'&&state.selected)updateMovePreviewFromPointer(e.clientX,e.clientY);
+    });
+    canvas.addEventListener('pointerleave',()=>{
+      if(drag)return;
+      if(state.interactionMode==='add'||(state.interactionMode==='move'&&state.selected)){state.preview=null;requestRender();}
+    });
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.button!==0&&e.button!==2)return;
+      canvas.focus({preventScroll:true});
+      const mode=state.interactionMode,pan=e.button===2||e.shiftKey||state.tool==='pan';
+      let cube=null,newlySelected=false,sourceClick=false,targetClick=false;
+      if(mode==='add'&&e.button===0)updatePreviewFromPointer(e.clientX,e.clientY);
+      if(mode==='move'&&e.button===0&&!pan){
+        const previous=state.selected,hit=pickCube(e.clientX,e.clientY);
+        if(previous){
+          if(hit===previous){cube=previous;sourceClick=true;}
+          else{state.selected=previous;updateSelection();targetClick=true;updateMovePreviewFromPointer(e.clientX,e.clientY);}
+        }else if(hit){cube=hit;newlySelected=true;updateMovePreviewFromPointer(e.clientX,e.clientY);}
+      }
+      const startPoint=cube?groundPointOnScreen(e.clientX,e.clientY,cube.z-.5):null;
+      canvas.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,
+        mode,cube:startPoint?cube:null,startPoint,startXCoord:cube?.x,startYCoord:cube?.y,
+        newlySelected,sourceClick,targetClick,pan,button:e.button,historyBefore:cube?sceneSnapshot():null};
+      canvas.classList.add('dragging');e.preventDefault();
+    });
+    window.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>3)drag.moved=true;
+      drag.x=e.clientX;drag.y=e.clientY;
+      if(drag.mode==='add'&&drag.button===0&&!drag.moved){updatePreviewFromPointer(e.clientX,e.clientY);return;}
+      if(drag.mode==='move'&&drag.targetClick){updateMovePreviewFromPointer(e.clientX,e.clientY);return;}
+      if(drag.mode==='move'&&drag.cube&&!drag.moved){updateMovePreviewFromPointer(e.clientX,e.clientY);return;}
+      if(drag.cube){state.preview=null;moveCubeToPointer(drag,e.clientX,e.clientY);}
+      else if(drag.pan){
+        const frame=basis(),rect=canvas.getBoundingClientRect(),scale=2*state.camera.halfHeight/rect.height;
+        state.camera.target=state.camera.target.map((v,i)=>v-frame.right[i]*dx*scale+frame.up[i]*dy*scale);requestRender();
+      }else{
+        state.camera.azimuth-=dx*.009;
+        state.camera.elevation=clamp(state.camera.elevation+dy*.008,-1.52,1.52);requestRender();
+      }
+      if(drag.mode==='add'&&drag.button===0)updatePreviewFromPointer(e.clientX,e.clientY);
+    });
+    const finish=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const active=drag;drag=null;canvas.classList.remove('dragging');
+      if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      if(active.mode==='add'&&active.button===0&&!active.moved){updatePreviewFromPointer(e.clientX,e.clientY);addCubeAtPreview();}
+      if(active.mode==='move'&&active.button===0){
+        if(active.targetClick&&!active.moved){updateMovePreviewFromPointer(e.clientX,e.clientY);commitMovePreview();}
+        else if(active.sourceClick&&!active.moved&&!active.newlySelected)cancelMoveSelection();
+      }
+      if(active.movedCube){recordHistory(active.historyBefore);toast(`方块已移动到 (${fmt(active.cube.x)}, ${fmt(active.cube.y)}, ${fmt(active.cube.z)})`);}
+    };
+    const cancel=e=>{
+      if(drag&&(!e.pointerId||drag.id===e.pointerId)){
+        const active=drag;drag=null;canvas.classList.remove('dragging');
+        if(active.movedCube)recordHistory(active.historyBefore);
+      }
+    }; 
+    window.addEventListener('pointerup',finish);
+    window.addEventListener('pointercancel',cancel);
+    canvas.addEventListener('lostpointercapture',cancel);
+    window.addEventListener('blur',cancel);
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();
+      if(state.interactionMode==='add'){
+        const z=clamp(Number($('editZ').value)+(e.deltaY<0?1:-1),1,100);
+        $('editZ').value=z;updatePreviewFromPointer(e.clientX,e.clientY);
+      }else changeZoom(Math.exp(clamp(e.deltaY,-150,150)*.0017));
+    },{passive:false});
+  }
+  function updateExportDimensions() {
+    const rect=$('stage').getBoundingClientRect();
+    const scale=Number(document.querySelector('input[name="exportScale"]:checked').value);
+    $('exportDimensions').textContent=`PNG 图片 · ${fmt(Math.round(rect.width*scale))} × ${fmt(Math.round(rect.height*scale))} px`;
+  }
+  function openModal(id) {
+    const el=$(id);el.hidden=false;
+    if(id==='exportModal')updateExportDimensions();
+    const close=el.querySelector('.icon-close'); if(close)close.focus();
+  }
+  function closeModal(id) { $(id).hidden=true; }
+  function paintBackground(ctx,w,h) {
+    const base=ctx.createLinearGradient(0,0,w,h);
+    base.addColorStop(0,'#edf4ec');base.addColorStop(.58,'#e8f1e9');base.addColorStop(1,'#e5eee5');
+    ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
+    const radial=ctx.createRadialGradient(w*.49,h*.41,0,w*.49,h*.41,Math.max(w,h)*.62);
+    radial.addColorStop(0,'rgba(248,251,246,.98)');radial.addColorStop(.43,'rgba(246,250,244,.65)');radial.addColorStop(1,'rgba(239,246,237,0)');
+    ctx.fillStyle=radial;ctx.fillRect(0,0,w,h);
+  }
+  function exportPNG() {
+    const rect=$('stage').getBoundingClientRect();
+    let scale=Number(document.querySelector('input[name="exportScale"]:checked').value);
+    scale=Math.min(scale,4096/Math.max(rect.width,rect.height));
+    const w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));
+    const originalW=renderer.canvas.width,originalH=renderer.canvas.height;
+    try {
+      renderer.resize(w,h);renderer.draw(w,h);
+      const out=document.createElement('canvas');out.width=w;out.height=h;
+      const ctx=out.getContext('2d');
+      if(document.querySelector('input[name="exportBackground"]:checked').value==='light')paintBackground(ctx,w,h);
+      ctx.drawImage(renderer.canvas,0,0,w,h);
+      if($('exportAxes').checked)drawAxisGizmo(ctx,rect.width,rect.height,w/rect.width);
+      // Restore the live scene before starting the download.
+      renderer.resize(originalW,originalH);renderer.draw(originalW,originalH);drawHUD();
+      const dataURL=out.toDataURL('image/png');
+      const link=$('downloadFallback');link.href=dataURL;link.hidden=false;
+      if(location.origin&&location.origin!=='null'){
+        const form=document.createElement('form');form.method='POST';form.action=new URL('/download',location.href).href;form.style.display='none';
+        const payload=document.createElement('input');payload.type='hidden';payload.name='png_base64';payload.value=dataURL.slice(dataURL.indexOf(',')+1);
+        form.appendChild(payload);document.body.appendChild(form);form.submit();form.remove();
+        toast('PNG 下载已发送');
+      }else{
+        const a=document.createElement('a');a.href=dataURL;a.download='connected-cubes.png';
+        document.body.appendChild(a);a.click();a.remove();
+        toast('PNG 已生成：若浏览器未自动下载，请点弹窗中的备用下载链接');
+      }
+    } catch(error) {
+      renderer.resize(originalW,originalH);requestRender();
+      console.error(error);toast('导出失败，请尝试较小的尺寸');
+    }
+  }
+  function setInteractionMode(mode) {
+    state.interactionMode=mode;
+    const buttons={add:'addModeTool',move:'moveModeTool',view:'viewModeTool'};
+    for(const [name,id] of Object.entries(buttons)){
+      $(id).classList.toggle('active',name===mode);
+      $(id).setAttribute('aria-pressed',String(name===mode));
+    }
+    $('editOverlay').hidden=mode==='view';
+    $('modeHintTitle').textContent=mode==='add'?'添加方块':mode==='move'?'移动 / 删除':'仅移动视角';
+    $('modeHintLine1').textContent=mode==='add'?'透明预选框跟随指针；单击放置，拖动空白处可旋转 / 平移视角':mode==='move'?'点击方块后灰框跟随；再点目标移动，Esc 取消；也可拖动或删除':'拖动空白处旋转 / 平移，不会选中；可翻到下方看底面';
+    $('modeHintLine2').textContent=mode==='add'?'滚轮调整起始高度；遇到占用坐标会自动预选该列上方空层':mode==='move'?'每次拖动最多移动 3 格；也可用坐标表单':'滚轮缩放；工具栏可切换旋转或平移';
+    if(mode!=='move')state.selected=null;
+    if(mode!=='add')state.preview=null;
+    renderer.canvas.classList.remove('add-mode-cursor','move-mode-cursor','edit-mode-cursor');
+    if(mode==='add')renderer.canvas.classList.add('add-mode-cursor');
+    if(mode==='move')renderer.canvas.classList.add('move-mode-cursor');
+    if(mode==='add'){
+      state.selected=null;
+      updateSelection();
+      updatePreviewFromForm();
+    } else updateSelection();
+    updateVisibility();
+    requestRender();
+  }
+  function editColorSelect(c) {
+    state.editColor = c;
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.classList.toggle('active', Number(dot.dataset.c) === c);
+    });
+    const input=$('customColorInput'),hex=state.customColors.get(c)||(palette[c-1]||null);
+    if(input&&hex)input.value=hex;
+    if(state.interactionMode==='add'){
+      if(state.preview){state.preview.c=c;requestRender();}else updatePreviewFromForm();
+    }
+  }
+  function currentManualParsed(cubes) {
+    const positions = new Map();
+    cubes.forEach((cube, index) => positions.set(key(cube.x, cube.y, cube.z), index));
+    return { cubes, positions, initialCount: null, addedCount: null, noSolution: false, mode: 'manual' };
+  }
+  function sceneSnapshot(){
+    return {cubes:state.cubes.map(c=>({x:c.x,y:c.y,z:c.z,c:c.c,origin:c.origin})),customColors:[...state.customColors.entries()]};
+  }
+  function updateHistoryUI(){
+    const undo=$('undoTool'),redo=$('redoTool');
+    if(undo)undo.disabled=history.undo.length===0;
+    if(redo)redo.disabled=history.redo.length===0;
+  }
+  function resetHistory(){history.undo=[];history.redo=[];updateHistoryUI();}
+  function recordHistory(before){
+    if(!before)return;
+    const after=sceneSnapshot();
+    if(JSON.stringify(before)===JSON.stringify(after))return;
+    history.undo.push(before);if(history.undo.length>history.limit)history.undo.shift();
+    history.redo=[];updateHistoryUI();
+  }
+  function restoreSnapshot(snapshot){
+    const keepHidden=new Set(state.hiddenColors),keepLayer=state.layerIndex?state.layers[state.layerIndex-1]:null;
+    state.customColors=new Map(snapshot.customColors||[]);
+    const cubes=snapshot.cubes.map(c=>({...c}));
+    applyParsed(currentManualParsed(cubes),false);
+    state.hiddenColors=keepHidden;
+    state.layerIndex=keepLayer===null?0:Math.max(0,state.layers.indexOf(keepLayer)+1);
+    state.selected=null;state.preview=null;
+    renderColorPicker();updateLegend();updateLayerUI();updateVisibility();updateSelection();
+  }
+  function undoScene(){
+    if(!history.undo.length)return;
+    history.redo.push(sceneSnapshot());restoreSnapshot(history.undo.pop());updateHistoryUI();toast('已撤销');
+  }
+  function redoScene(){
+    if(!history.redo.length)return;
+    history.undo.push(sceneSnapshot());restoreSnapshot(history.redo.pop());updateHistoryUI();toast('已重做');
+  }
+  function updatePreviewFromForm(){
+    if(state.interactionMode!=='add')return;
+    const x=Number($('editX').value),y=Number($('editY').value),z=Number($('editZ').value);
+    if(Number.isInteger(x)&&x>=-100&&x<=100&&Number.isInteger(y)&&y>=-100&&y<=100&&Number.isInteger(z)&&z>=1&&z<=100){
+      state.preview={x,y,z,c:state.editColor,valid:!findCubeAt(x,y,z)};
+    }else state.preview=null;
+    requestRender();
+  }
+  function updatePreviewFromPointer(clientX,clientY){
+    if(state.interactionMode!=='add')return;
+    const z=Number($('editZ').value),point=Number.isInteger(z)?groundPointOnScreen(clientX,clientY,z-.5):null;
+    if(!point){state.preview=null;requestRender();return;}
+    const x=clamp(Math.round(point[0]+.5),-100,100),y=clamp(Math.round(point[1]+.5),-100,100);
+    $('editX').value=x;$('editY').value=y;
+    let targetZ=z;
+    while(targetZ<=100&&findCubeAt(x,y,targetZ))targetZ++;
+    state.preview={x,y,z:targetZ,c:state.editColor,valid:targetZ<=100};
+    requestRender();
+  }
+  function updateMovePreviewFromPointer(clientX,clientY){
+    if(state.interactionMode!=='move'||!state.selected){state.preview=null;requestRender();return;}
+    const cube=state.selected,point=groundPointOnScreen(clientX,clientY,cube.z-.5);
+    if(!point){state.preview=null;requestRender();return;}
+    const x=clamp(Math.round(point[0]+.5),-100,100),y=clamp(Math.round(point[1]+.5),-100,100);
+    state.preview={x,y,z:cube.z,c:cube.c,kind:'move',valid:!findCubeAt(x,y,cube.z,cube)};
+    requestRender();
+  }
+  function cancelMoveSelection(){
+    state.selected=null;state.preview=null;updateSelection();updateVisibility();requestRender();toast('已取消选中');
+  }
+  function commitMovePreview(){
+    const cube=state.selected,target=state.preview;
+    if(!cube||!target||target.kind!=='move'){toast('请将鼠标移到目标位置');return;}
+    if(findCubeAt(target.x,target.y,target.z,cube)){target.valid=false;requestRender();toast('目标位置已有方块，无法移动到重叠位置');return;}
+    if(cube.x===target.x&&cube.y===target.y&&cube.z===target.z){toast('目标位置与当前位置相同');return;}
+    const before=sceneSnapshot();
+    const keepHidden=new Set(state.hiddenColors),keepLayer=state.layerIndex?state.layers[state.layerIndex-1]:null;
+    cube.x=target.x;cube.y=target.y;cube.z=target.z;cube.origin='manual';
+    applyParsed(currentManualParsed(state.cubes),false);
+    state.hiddenColors=keepHidden;
+    state.layerIndex=keepLayer===null?0:Math.max(0,state.layers.indexOf(keepLayer)+1);
+    state.selected=cube;state.preview=null;
+    updateLegend();updateLayerUI();updateVisibility();updateSelection();recordHistory(before);
+    toast(`已移动到 (${fmt(cube.x)}, ${fmt(cube.y)}, ${fmt(cube.z)})`);
+  }
+  function addCubeAtPreview(){
+    if(!state.preview){toast('移动指针到场景中选择放置位置');return;}
+    if(!Number.isInteger(state.preview.z)||state.preview.z<1||state.preview.z>100){toast('该列已达到最高层 Z = 100');return;}
+    const occupied=!!findCubeAt(state.preview.x,state.preview.y,state.preview.z);
+    state.preview.valid=!occupied;
+    if(occupied){requestRender();toast('预选位置已有方块，请移到空位');return;}
+    const baseZ=Number($('editZ').value);
+    const before=sceneSnapshot();
+    const place={...state.preview},cube={x:place.x,y:place.y,z:place.z,c:state.editColor,origin:'manual'};
+    const parsed=currentManualParsed(state.cubes.concat([cube]));
+    applyParsed(parsed,false);state.selected=null;updateSelection();recordHistory(before);
+    $('editX').value=place.x;$('editY').value=place.y;$('editZ').value=baseZ;
+    let nextZ=place.z+1;while(nextZ<=100&&findCubeAt(place.x,place.y,nextZ))nextZ++;
+    state.preview={...place,z:nextZ,c:state.editColor,valid:nextZ<=100};requestRender();
+    toast(`已添加方块 (${cube.x}, ${cube.y}, ${cube.z})`);
+  }
+  function removeSelectedCube() {
+    if (!state.selected) { toast('请先点击选中一个方块'); return; }
+    const before=sceneSnapshot(),removed = state.selected;
+    const cubes = state.cubes.filter(cube => cube !== removed);
+    state.preview=null;
+    applyParsed(currentManualParsed(cubes), false);
+    state.preview=null;recordHistory(before);
+    toast(`已删除方块 (${fmt(removed.x)}, ${fmt(removed.y)}, ${fmt(removed.z)})`);
+  }
+  function saveEditedCube() {
+    const values = ['editX','editY','editZ'].map(id => Number($(id).value));
+    if (!Number.isInteger(values[0])||values[0]<-100||values[0]>100||!Number.isInteger(values[1])||values[1]<-100||values[1]>100||!Number.isInteger(values[2])||values[2]<1||values[2]>100) {
+      toast('X、Y 需为 -100 到 100 的整数，Z 需为 1 到 100'); return;
+    }
+    const [x,y,z] = values, selected = state.interactionMode==='move'?state.selected:null;
+    const collision = findCubeAt(x,y,z,selected);
+    if (collision) { toast(`坐标 (${x}, ${y}, ${z}) 已有方块`); return; }
+    const before=sceneSnapshot();
+    let cubes;
+    if (selected) {
+      selected.x=x; selected.y=y; selected.z=z; selected.c=state.editColor; selected.origin='manual';
+      cubes=state.cubes.slice();
+    } else {
+      cubes=state.cubes.concat([{x,y,z,c:state.editColor,origin:'manual'}]);
+    }
+    applyParsed(currentManualParsed(cubes), false);
+    state.selected = state.interactionMode==='move'?(selected||cubes[cubes.length-1]):null;
+    updateSelection();recordHistory(before);
+    if(state.interactionMode==='add')updatePreviewFromForm();
+    toast(selected ? `已更新方块 (${x}, ${y}, ${z})` : `已添加方块 (${x}, ${y}, ${z})`);
+  }
+  function bindEvents() {
+    renderColorPicker();editColorSelect(state.editColor);updateHistoryUI();
+    $('undoTool').addEventListener('click',undoScene);
+    $('redoTool').addEventListener('click',redoScene);
+    $('renderButton').addEventListener('click',beginRender);
+    $('restoreButton').addEventListener('click',()=>loadExample(Number($('exampleSelect').value),true));
+    $('exampleSelect').addEventListener('change',e=>loadExample(Number(e.target.value),true));
+    $('cfTab').addEventListener('click',()=>setMode('cf'));
+    $('coordsTab').addEventListener('click',()=>setMode('coords'));
+    $('legendList').addEventListener('click',e=>{
+      const row=e.target.closest('[data-color]');if(!row)return;
+      const color=Number(row.dataset.color);
+      if(state.hiddenColors.has(color))state.hiddenColors.delete(color);else state.hiddenColors.add(color);
+      updateLegend();updateVisibility();
+    });
+    $('layerRange').addEventListener('input',e=>{state.layerIndex=Number(e.target.value);updateLayerUI();updateVisibility();});
+    $('gridToggle').addEventListener('change',e=>{state.grid=e.target.checked;requestRender();});
+    $('edgeToggle').addEventListener('change',e=>{state.edges=e.target.checked;requestRender();});
+    function setTool(tool){
+      state.tool=tool;
+      $('orbitTool').classList.toggle('active',tool==='orbit');$('panTool').classList.toggle('active',tool==='pan');
+      $('orbitTool').setAttribute('aria-pressed',String(tool==='orbit'));$('panTool').setAttribute('aria-pressed',String(tool==='pan'));
+    }
+    $('orbitTool').addEventListener('click',()=>setTool('orbit'));
+    $('panTool').addEventListener('click',()=>setTool('pan'));
+    $('zoomIn').addEventListener('click',()=>changeZoom(.8));
+    $('zoomOut').addEventListener('click',()=>changeZoom(1.25));
+    $('fitTool').addEventListener('click',()=>fitCamera(true));
+    $('topFit').addEventListener('click',()=>fitCamera(true));
+    $('projectionTool').addEventListener('click',()=>{
+      state.camera.projection=state.camera.projection==='ortho'?'perspective':'ortho';
+      $('projectionBadge').textContent=state.camera.projection==='ortho'?'ORTHOGRAPHIC':'PERSPECTIVE';
+      $('projectionTool').classList.toggle('active',state.camera.projection==='perspective');
+      toast(state.camera.projection==='ortho'?'已切换至正交投影':'已切换至透视投影');requestRender();
+    });
+    $('addModeTool').addEventListener('click',()=>setInteractionMode('add'));
+    $('moveModeTool').addEventListener('click',()=>setInteractionMode('move'));
+    $('viewModeTool').addEventListener('click',()=>setInteractionMode('view'));
+    ['editX','editY','editZ'].forEach(id=>$(id).addEventListener('input',()=>updatePreviewFromForm()));
+    $('selectionCard').addEventListener('click',e=>{
+      if(e.target.closest('.selection-delete')){e.stopPropagation();removeSelectedCube();}
+    });
+    $('saveCubeBtn').addEventListener('click',saveEditedCube);
+    $('deleteCubeBtn').addEventListener('click',removeSelectedCube);
+    $('editColorPicker').addEventListener('click',e=>{
+      const dot=e.target.closest('.color-dot');
+      if(dot)editColorSelect(Number(dot.dataset.c));
+    });
+    $('editColorPicker').addEventListener('change',e=>{
+      if(e.target.id==='customColorInput')selectCustomColor(e.target.value);
+    });
+    $('openExport').addEventListener('click',()=>openModal('exportModal'));
+    $('helpButton').addEventListener('click',()=>openModal('helpModal'));
+    $('downloadPng').addEventListener('click',exportPNG);
+    document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>closeModal(el.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeModal(el.id);}));
+    document.querySelectorAll('input[name="exportScale"]').forEach(el=>el.addEventListener('change',updateExportDimensions));
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){
+        const openModal=[...document.querySelectorAll('.modal-backdrop')].some(el=>!el.hidden);
+        if(openModal)document.querySelectorAll('.modal-backdrop').forEach(el=>el.hidden=true);
+        else if(state.interactionMode==='move'&&state.selected){e.preventDefault();cancelMoveSelection();}
+      }
+      if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();beginRender();}
+      const typingTarget=!!(e.target && e.target.closest && e.target.closest('input,textarea,select,button,[contenteditable="true"]'));
+      if((e.ctrlKey||e.metaKey)&&!typingTarget&&e.key.toLowerCase()==='z'){
+        e.preventDefault();if(e.shiftKey)redoScene();else undoScene();return;
+      }
+      if((e.ctrlKey||e.metaKey)&&!typingTarget&&e.key.toLowerCase()==='y'){e.preventDefault();redoScene();return;}
+      const deleteKey=e.key==='Delete'||e.key==='Del'||e.key==='Backspace'||e.keyCode===46;
+      if(state.interactionMode==='move' && state.selected && deleteKey && !typingTarget){e.preventDefault();removeSelectedCube();return;}
+      if(state.interactionMode==='move' && state.selected && !typingTarget){
+        const cube=state.selected,before=sceneSnapshot();
+        const pos=key(cube.x,cube.y,cube.z);
+        let moved=false;
+        if(e.key==='ArrowUp'){
+          const newY=Math.min(100,cube.y+1);
+          const newPos=key(cube.x,newY,cube.z);
+          if(!state.positionMap.has(newPos)){
+            state.positionMap.delete(pos);
+            state.positionMap.set(newPos,state.cubes.indexOf(cube));
+            cube.y=newY;
+            moved=true;
+          }
+        }
+        if(e.key==='ArrowDown'){
+          const newY=Math.max(-100,cube.y-1);
+          const newPos=key(cube.x,newY,cube.z);
+          if(!state.positionMap.has(newPos)){
+            state.positionMap.delete(pos);
+            state.positionMap.set(newPos,state.cubes.indexOf(cube));
+            cube.y=newY;
+            moved=true;
+          }
+        }
+        if(e.key==='ArrowLeft'){
+          const newX=Math.max(-100,cube.x-1);
+          const newPos=key(newX,cube.y,cube.z);
+          if(!state.positionMap.has(newPos)){
+            state.positionMap.delete(pos);
+            state.positionMap.set(newPos,state.cubes.indexOf(cube));
+            cube.x=newX;
+            moved=true;
+          }
+        }
+        if(e.key==='ArrowRight'){
+          const newX=Math.min(100,cube.x+1);
+          const newPos=key(newX,cube.y,cube.z);
+          if(!state.positionMap.has(newPos)){
+            state.positionMap.delete(pos);
+            state.positionMap.set(newPos,state.cubes.indexOf(cube));
+            cube.x=newX;
+            moved=true;
+          }
+        }
+        if(moved){
+          applyParsed(currentManualParsed(state.cubes),false);
+          state.selected=cube;
+          updateSelection();recordHistory(before);
+          toast(`已移动方块至 (${fmt(cube.x)}, ${fmt(cube.y)}, ${fmt(cube.z)})`);
+          e.preventDefault();
+        }
+      }
+    });
+    installPointerHandlers();
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeScene).observe($('stage'));
+    else window.addEventListener('resize',resizeScene);
+  }
+
+  bindEvents();
+  loadExample(1);
+  requestAnimationFrame(()=>{resizeScene();fitCamera(true);});
+})();
+
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68ad6cf28a38368',t:'MTc5NzA1ODY5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68ad6cf28a38368',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
